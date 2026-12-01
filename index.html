@@ -283,7 +283,7 @@ body.vside .vrow2{font-size:12px}
 .vrow2 .vd{flex:1;min-width:0}
 .vrow2 .vt{min-width:74px;font-variant-numeric:tabular-nums}
 .vrow2 .pt{font-weight:700}
-.vrow2.out{opacity:.4}
+.vrow2.out{opacity:.4}.vrow2.out.pk{opacity:1}
 .vrow2.on{background:#fff6e5;box-shadow:inset 3px 0 0 #f2a33a}.vrow2.pk{background:#e2edff;box-shadow:inset 4px 0 0 #2f6fd6}
 .vfil select{font-size:14px;padding:6px}
 .rp{margin:0;padding-left:1.2em;line-height:1.8}
@@ -1056,7 +1056,7 @@ h+='<label class="f">バックアップから復元</label><input type="file" ac
 h+='<div style="margin-top:8px"><button class="btn sm" data-a="bk">テキストで表示／貼り付け</button></div>';
 if(U.bk)h+='<textarea id="bk" readonly style="margin-top:8px">'+esc(JSON.stringify(S))+'</textarea><button class="btn sm" data-a="copyBk">コピー</button><label class="f">貼り付けて復元</label><textarea id="imp" style="min-height:70px"></textarea><button class="btn sm" data-a="imp" style="margin-top:6px">復元する</button>';
 h+='</div>';
-h+='<div class="card"><h2>使い方メモ</h2><p class="muted" style="margin-top:0">アプリの版：2026-12-01d（時刻を直しても前後の順番が逆にならないように）</p><p class="muted" style="line-height:1.7;margin:0">'+(GAS?'・選手・目標値・試合の記録は、操作するたびにGoogleスプレッドシートに自動保存され、同じURLを開いた端末と数秒ごとに連動します。':'・選手・目標値・試合の記録は、操作するたびにこの端末の中に自動保存されます。ログインは不要です。')+'試合の途中で閉じても、「記録」タブの一覧から「続きを記録」で再開できます。<br>・<b>練習モード</b>：「＋ 練習を記録」から。得点やローテーションを数えずに、選手ごとのプレーと評価だけを記録します。分析タブの「練習」で集計できます。<br>・試合の記録では、自チーム・相手チームどちらの選手もコート図から直接タップできます（切り替え不要）。<br>・終了した試合も「再開」「修正」で直せます。<br>・<b>分担して記録</b>：1台目（メイン）は得点をすべて入力。2台目は相手チームなど担当分だけ入力し、試合後に「合体用に書き出し」→ メイン側の「記録の修正」→「他の端末の記録を合体」で読み込みます。<br>'+(RT.db&&!GAS?'・<b>リアルタイム共有</b>（このClaudeのページのみ）：試合画面の「リアルタイム共有」を押すと、同じページを開いた人が「共有中の試合を探す」から参加し、同じ試合に同時に入力できます。入力する人はClaudeにログインし、このページのオーナーから編集者として招待されている必要があります。<br>':'')+(GAS?'':'・Safariの「履歴とWebサイトデータを消去」をすると消えるので、バックアップをおすすめします。')+'</p></div>';
+h+='<div class="card"><h2>使い方メモ</h2><p class="muted" style="margin-top:0">アプリの版：2026-12-01e（動画からはみ出したプレーも時刻合わせできるように）</p><p class="muted" style="line-height:1.7;margin:0">'+(GAS?'・選手・目標値・試合の記録は、操作するたびにGoogleスプレッドシートに自動保存され、同じURLを開いた端末と数秒ごとに連動します。':'・選手・目標値・試合の記録は、操作するたびにこの端末の中に自動保存されます。ログインは不要です。')+'試合の途中で閉じても、「記録」タブの一覧から「続きを記録」で再開できます。<br>・<b>練習モード</b>：「＋ 練習を記録」から。得点やローテーションを数えずに、選手ごとのプレーと評価だけを記録します。分析タブの「練習」で集計できます。<br>・試合の記録では、自チーム・相手チームどちらの選手もコート図から直接タップできます（切り替え不要）。<br>・終了した試合も「再開」「修正」で直せます。<br>・<b>分担して記録</b>：1台目（メイン）は得点をすべて入力。2台目は相手チームなど担当分だけ入力し、試合後に「合体用に書き出し」→ メイン側の「記録の修正」→「他の端末の記録を合体」で読み込みます。<br>'+(RT.db&&!GAS?'・<b>リアルタイム共有</b>（このClaudeのページのみ）：試合画面の「リアルタイム共有」を押すと、同じページを開いた人が「共有中の試合を探す」から参加し、同じ試合に同時に入力できます。入力する人はClaudeにログインし、このページのオーナーから編集者として招待されている必要があります。<br>':'')+(GAS?'':'・Safariの「履歴とWebサイトデータを消去」をすると消えるので、バックアップをおすすめします。')+'</p></div>';
 return h}
 
 function vSync(){var pre=GAS?vGas():hasC?'':vFirebase();var h=pre+'<div class="card"><h2>入力用と閲覧用の連動</h2>';
@@ -1466,7 +1466,7 @@ h+='<h3>打った位置別</h3><div class="tw"><table><tr><th class="l">位置</
 return h+'</div>'}
 
 /* ---------- Google版（Apps Script＋スプレッドシート） ---------- */
-var APPV='2026-12-01d';
+var APPV='2026-12-01e';
 /* ---------- 最新版への更新：開き直さずに、その場で新しい画面に入れ替える ---------- */
 var UPB=(function(){try{return localStorage.getItem('vb_upbase')}catch(e){return null}})()||'https://raw.githubusercontent.com/hirokiabe85298-sudo/volley-app/main/';
 var UP={v:null,busy:false,last:0};
@@ -1624,7 +1624,7 @@ if(V.yt){V.yt=null;try{YTS.pause()}catch(e){}}var w=vplayer(),bx=w.querySelector
 function vshift(m,info,e,d){if(!d)return 0;info.adj=info.adj||{};var n=0,all=vset().vafter===true,f=V.files[V.cur],evs=vevents(m),pair={};pair[e.id]=1;
 /* 連動しているプレー（サーブ⇔レセプション、スパイク⇔ブロック・ディグなど）も同じだけずらす */
 for(var it=0;it<3;it++)evs.forEach(function(x){var y=x.e;if((y.lk&&pair[y.lk])||(pair[y.id]===undefined&&evs.some(function(z){return pair[z.e.id]&&z.e.lk===y.id})))pair[y.id]=1});
-evs.forEach(function(x){var y=x.e;if(!pair[y.id]&&(!all||y.t<e.t))return;if(all&&!pair[y.id]){var t=vtime(y,info),dd=(f&&f.dur)||V.dur||0;if(dd&&(t<-30||t>dd+30))return}var nv=(info.adj[y.id]||0)+d;if(Math.abs(nv)<1)delete info.adj[y.id];else info.adj[y.id]=nv;n++});return n}
+evs.forEach(function(x){var y=x.e;if(!pair[y.id]&&(!all||y.t<e.t))return;if(all&&!pair[y.id]){var wy=vwhere(m,y);if(wy>=0&&wy!==V.cur)return}var nv=(info.adj[y.id]||0)+d;if(Math.abs(nv)<1)delete info.adj[y.id];else info.adj[y.id]=nv;n++});return n}
 /* 時刻を直したあと、前後のプレーと順番が逆になったら、記録の順番どおりになるように前後のプレーを少しずつ押し出す（連動プレーはひとまとまりで動かす） */
 function vorder(m,info,e){var GAP=300,evs=vevents(m).filter(function(x){return x.e.sk!=='TM'}),units=[],ux={};
 evs.forEach(function(x){var k=x.e.lk&&V.tmap[x.e.lk]!=null?x.e.lk:x.e.id;if(ux[k]==null){ux[k]=units.length;units.push({k:k,list:[]})}units[ux[k]].list.push(x.e)});
@@ -1679,7 +1679,7 @@ if(md==='add'){h+=bar('動画を追加・管理')+'<div class="card"><label clas
 var all=vevents(m);
 var row=function(x,edit){var e=x.e,vt=vtime(e,info),out=info&&(vt<-1||vt>V.dur+1);var op=ourPt(e);
 var wi=vwhere(m,e),oth=wi>=0&&wi!==V.cur;if(oth){out=false;vt=vtime(e,vinfoOf(m,V.files[wi]))}var aj=!oth&&info&&info.adj&&info.adj[e.id],can=(info||oth)&&!out;
-var sm=U.vselOn&&!edit&&can,nj=edit&&vset().nojump===true;return'<div class="vrow2'+(out?' out':'')+(can?' can':'')+(sm&&U.vsel[e.id]?' sel':'')+(edit&&(U.editEv||V.pick)===e.id?' pk':'')+'" data-vid="'+e.id+'"'+(nj?' data-a="vfixE" data-v="'+e.id+'"':can?(sm?' data-a="vselX"':' data-a="vgo"')+' data-v="'+e.id+'"':'')+'>'+(sm?'<span class="vck">'+(U.vsel[e.id]?'☑':'☐')+'</span>':'')+(info||oth?'<span class="vt">'+(out?'—':'▶ '+(oth?'<small>動画'+(wi+1)+'</small> ':'')+fmtT(vt))+'</span>'+(!info&&oth&&edit?'<button class="btn sm pri" data-a="vsync" data-v="'+e.id+'">ここ</button>':''):(edit?'<button class="btn sm pri" data-a="vsync" data-v="'+e.id+'">ここ</button>':''))+'<span class="vd"><span class="muted">'+(x.si+1)+'S '+x.sc+'</span> '+(e.sk==='TM'?'':'<span class="'+(e.side==='O'?'tagO">相':'tagU">自')+'</span> ')+esc(evDesc(e))+'</span><span class="pt '+(op>0?'plus':op<0?'minus':'')+'">'+(op>0?'+1':op<0?'−1':'')+'</span>'+(edit?'':'<button class="vstar'+((m.clips||{})[e.id]?' on':'')+'" data-a="vclip" data-v="'+e.id+'" aria-label="ミーティング用リスト">'+((m.clips||{})[e.id]?'★':'☆')+'</button>')+(edit?'<span class="vadjb">'+(info&&!oth?'<button class="btn sm" data-a="vme" data-v="'+e.id+'" title="今の動画の位置に合わせる">◎</button>'+(aj?'<button class="btn sm" data-a="vmj" data-v="'+e.id+'|0">✕</button>':''):'')+'<button class="btn sm'+(U.editEv===e.id?' pri':'')+'" data-a="vfixE" data-v="'+e.id+'">'+(U.editEv===e.id?'閉じる':'修正')+'</button></span>':'')+'</div>'+(edit&&U.editEv===e.id?'<div class="vfixed">'+evEditRow(m,x.si,e)+'</div>':'')};
+var sm=U.vselOn&&!edit&&can,nj=edit&&vset().nojump===true;return'<div class="vrow2'+(out?' out':'')+(can?' can':'')+(sm&&U.vsel[e.id]?' sel':'')+(edit&&(U.editEv||V.pick)===e.id?' pk':'')+'" data-vid="'+e.id+'"'+(nj?' data-a="vfixE" data-v="'+e.id+'"':can?(sm?' data-a="vselX"':' data-a="vgo"')+' data-v="'+e.id+'"':edit&&info&&out?' data-a="vpickO" data-v="'+e.id+'"':'')+'>'+(sm?'<span class="vck">'+(U.vsel[e.id]?'☑':'☐')+'</span>':'')+(info||oth?'<span class="vt">'+(out?'—':'▶ '+(oth?'<small>動画'+(wi+1)+'</small> ':'')+fmtT(vt))+'</span>'+(!info&&oth&&edit?'<button class="btn sm pri" data-a="vsync" data-v="'+e.id+'">ここ</button>':''):(edit?'<button class="btn sm pri" data-a="vsync" data-v="'+e.id+'">ここ</button>':''))+'<span class="vd"><span class="muted">'+(x.si+1)+'S '+x.sc+'</span> '+(e.sk==='TM'?'':'<span class="'+(e.side==='O'?'tagO">相':'tagU">自')+'</span> ')+esc(evDesc(e))+'</span><span class="pt '+(op>0?'plus':op<0?'minus':'')+'">'+(op>0?'+1':op<0?'−1':'')+'</span>'+(edit?'':'<button class="vstar'+((m.clips||{})[e.id]?' on':'')+'" data-a="vclip" data-v="'+e.id+'" aria-label="ミーティング用リスト">'+((m.clips||{})[e.id]?'★':'☆')+'</button>')+(edit?'<span class="vadjb">'+(info&&!oth?'<button class="btn sm" data-a="vme" data-v="'+e.id+'" title="今の動画の位置に合わせる">◎</button>'+(aj?'<button class="btn sm" data-a="vmj" data-v="'+e.id+'|0">✕</button>':''):'')+'<button class="btn sm'+(U.editEv===e.id?' pri':'')+'" data-a="vfixE" data-v="'+e.id+'">'+(U.editEv===e.id?'閉じる':'修正')+'</button></span>':'')+'</div>'+(edit&&U.editEv===e.id?'<div class="vfixed">'+evEditRow(m,x.si,e)+'</div>':'')};
 /* ---- 動画を見ながら記録を直す ---- */
 if(md==='fix'){h+=bar('動画を見ながら記録を直す');var fs0=f.fset||'all',fl=all.filter(function(x){return fs0==='all'||String(x.si)===fs0});
 h+='<div class="card"><button class="btn pri" data-a="vfixAdd" style="width:100%">＋ いまの動画の場面にプレーを追加</button><div class="muted" style="margin-top:6px;line-height:1.6">入れ忘れたプレーは、動画をその瞬間に止めてから押すと、その時刻に追加されます。直したいプレーは一覧の「修正」で、選手・プレー・評価・コースなどを変えられます。行を押すとその場面を再生します。</div></div>';
@@ -1753,14 +1753,14 @@ function vF12(){var id=U.editEv;if(!id&&V.pick&&vfind(V.pick))id=V.pick;if(!id){
 if(!id){toast('合わせるプレーを選んでください（行を押す・↓↑）');return}var m=findM(V.mid),info=vinfo(m);if(info)VA.vme(id);else VA.vsync(id);
 /* 合わせたら次のプレーへ進む（動かさない設定のときは選ぶだけ、それ以外は次のプレーの場面を再生） */
 var rs=Array.prototype.slice.call(document.querySelectorAll('.vlist .vrow2[data-vid]')),i=-1;rs.forEach(function(r,k){if(r.getAttribute('data-vid')===id)i=k});var nx=null,ax=vfind(id);for(var k=i+1;i>=0&&k<rs.length;k++){var cid=rs[k].getAttribute('data-vid'),cx=vfind(cid);/* 一緒に合わせた連動プレーは飛ばす */if(cx&&ax&&(cx.e.lk===id||ax.e.lk===cid))continue;nx=cid;break}if(!nx)return;
-var ed=!!U.editEv;V.pick=nx;if(ed)U.editEv=nx;if(vset().nojump===true){U.editEv=nx;render()}else{if(ed)render();VA.vgo(nx)}var t=document.querySelector('.vlist .vrow2[data-vid="'+nx+'"]');if(t)t.scrollIntoView({block:'center'});vhighlight()}
+var ed=!!U.editEv,nrow=document.querySelector('.vlist .vrow2[data-vid="'+nx+'"]'),ncan=nrow&&nrow.classList.contains('can');V.pick=nx;if(ed)U.editEv=nx;if(vset().nojump===true){U.editEv=nx;render()}else if(ncan){if(ed)render();VA.vgo(nx)}else render();var t=document.querySelector('.vlist .vrow2[data-vid="'+nx+'"]');if(t)t.scrollIntoView({block:'center'});vhighlight()}
 function vstep(d){if(U.vmode==='edit'&&vset().nojump===true){var rs=Array.prototype.slice.call(document.querySelectorAll('.vlist .vrow2[data-vid]'));if(!rs.length)return;var cur0=U.editEv||V.pick,ci=-1;rs.forEach(function(r,k){if(r.getAttribute('data-vid')===cur0)ci=k});var nj=ci<0?(d>0?0:rs.length-1):ci+d;if(nj<0||nj>=rs.length)return;U.editEv=V.pick=rs[nj].getAttribute('data-vid');render();var t=document.querySelector('.vlist .vrow2[data-vid="'+U.editEv+'"]');if(t)t.scrollIntoView({block:'center'});return}
 if(V.q.length>1&&V.qi>=0){var j=V.qi+d;if(j>=0&&j<V.q.length)vplayIdx(j);return}
-var rows=Array.prototype.slice.call(document.querySelectorAll('.vlist .vrow2.can'));if(!rows.length)return;var i=-1,ed=U.vmode==='edit',pk0=ed?(U.editEv||V.pick):null;
+var ed=U.vmode==='edit',rows=Array.prototype.slice.call(document.querySelectorAll(ed?'.vlist .vrow2[data-vid]':'.vlist .vrow2.can'));if(!rows.length)return;var i=-1,pk0=ed?(U.editEv||V.pick):null;
 /* 時刻合わせの画面では、選んでいるプレー（青色）から数える */rows.forEach(function(r,k){if(ed?r.getAttribute('data-vid')===pk0:r.classList.contains('on'))i=k});
 if(i<0){var cur=V.q[V.qi];if(cur){var cid=U.vunit==='rally'&&U.vmode!=='edit'?(V.rmap&&V.rmap[cur.e.id])||cur.e.id:cur.e.id;rows.forEach(function(r,k){if(r.getAttribute('data-vid')===cid)i=k})}}
 var j=i<0?(d>0?0:rows.length-1):i+d;if(j<0||j>=rows.length)return;var id=rows[j].getAttribute('data-vid');
-if(ed){/* 修正欄を開いていれば、修正欄も次のプレーへ移す */if(U.editEv){U.editEv=id;render()}VA.vgo(id);var t2=document.querySelector('.vlist .vrow2[data-vid="'+id+'"]');if(t2)t2.scrollIntoView({block:'center'});vhighlight();return}
+if(ed){/* 修正欄を開いていれば、修正欄も次のプレーへ移す */if(U.editEv){U.editEv=id;render()}if(rows[j].classList.contains('can'))VA.vgo(id);else{V.pick=id;render()}var t2=document.querySelector('.vlist .vrow2[data-vid="'+id+'"]');if(t2)t2.scrollIntoView({block:'center'});vhighlight();return}
 if(rows[j].classList.contains('vrr'))VA.vgoR(id);else VA.vgo(id);rows[j].scrollIntoView({block:'center',behavior:'smooth'});
 rows.forEach(function(r){r.classList.remove('on')});rows[j].classList.add('on');V.lastHi=id}
 /* キーボード：F12で選んでいるプレーを今の位置に合わせる、←・−で1秒戻す、→・＋・＾で1秒進める、↓↑で次・前のプレー、スペースで一時停止・再生（入力欄に文字を打っているときは効かない） */
@@ -1794,6 +1794,7 @@ var VA={
 vgo:function(id){var x=vfind(id);if(!x)return;V.pick=id;V.q=[x];V.qi=0;vseekAny(x.e)},
 vclip:function(id){var m=findM(V.mid);if(!m)return;m.clips=m.clips||{};if(m.clips[id])delete m.clips[id];else m.clips[id]=1;m.clv=Date.now();metaCh(m)},
 vclipClr:function(){var m=findM(V.mid);if(!m)return;ask('ミーティング用リストを空にしますか？','空にする').then(function(ok){if(!ok)return;m.clips={};m.clv=Date.now();if(U.vf)U.vf.cl='all';metaCh(m)})},
+vpickO:function(id){V.pick=id;render();toast('動画の外にあるプレーです。動画をこのプレーの瞬間に止めて ◎ か F12 で合わせてください')},
 vfixE:function(id){U.editEv=U.editEv===id?null:id;V.pick=id;render()},
 vfixAdd:function(){var m=findM(V.mid),info=vinfo(m),v=vpl();if(!m||!info||!v)return;var t=Math.round(info.offset+v.currentTime*1000);
 var si=m.sets.length-1,best=1e15;m.sets.forEach(function(s,i){s.events.forEach(function(e){var d=Math.abs(e.t-t);if(d<best){best=d;si=i}})});
