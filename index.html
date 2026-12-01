@@ -284,7 +284,7 @@ body.vside .vrow2{font-size:12px}
 .vrow2 .vt{min-width:74px;font-variant-numeric:tabular-nums}
 .vrow2 .pt{font-weight:700}
 .vrow2.out{opacity:.4}
-.vrow2.on{background:#fff6e5;box-shadow:inset 3px 0 0 #f2a33a}
+.vrow2.on{background:#fff6e5;box-shadow:inset 3px 0 0 #f2a33a}.vrow2.pk{background:#e2edff;box-shadow:inset 4px 0 0 #2f6fd6}
 .vfil select{font-size:14px;padding:6px}
 .rp{margin:0;padding-left:1.2em;line-height:1.8}
 @media print{.top,.noprint,#vbar,#vwrap,#toast,#modal{display:none!important}body{background:#fff}main{max-width:none;margin:0;padding:0}.card{box-shadow:none;border:1px solid #ddd;break-inside:avoid}}
@@ -1056,7 +1056,7 @@ h+='<label class="f">バックアップから復元</label><input type="file" ac
 h+='<div style="margin-top:8px"><button class="btn sm" data-a="bk">テキストで表示／貼り付け</button></div>';
 if(U.bk)h+='<textarea id="bk" readonly style="margin-top:8px">'+esc(JSON.stringify(S))+'</textarea><button class="btn sm" data-a="copyBk">コピー</button><label class="f">貼り付けて復元</label><textarea id="imp" style="min-height:70px"></textarea><button class="btn sm" data-a="imp" style="margin-top:6px">復元する</button>';
 h+='</div>';
-h+='<div class="card"><h2>使い方メモ</h2><p class="muted" style="margin-top:0">アプリの版：2026-11-27b（以降もずらすを画面の一番下に固定）</p><p class="muted" style="line-height:1.7;margin:0">'+(GAS?'・選手・目標値・試合の記録は、操作するたびにGoogleスプレッドシートに自動保存され、同じURLを開いた端末と数秒ごとに連動します。':'・選手・目標値・試合の記録は、操作するたびにこの端末の中に自動保存されます。ログインは不要です。')+'試合の途中で閉じても、「記録」タブの一覧から「続きを記録」で再開できます。<br>・<b>練習モード</b>：「＋ 練習を記録」から。得点やローテーションを数えずに、選手ごとのプレーと評価だけを記録します。分析タブの「練習」で集計できます。<br>・試合の記録では、自チーム・相手チームどちらの選手もコート図から直接タップできます（切り替え不要）。<br>・終了した試合も「再開」「修正」で直せます。<br>・<b>分担して記録</b>：1台目（メイン）は得点をすべて入力。2台目は相手チームなど担当分だけ入力し、試合後に「合体用に書き出し」→ メイン側の「記録の修正」→「他の端末の記録を合体」で読み込みます。<br>'+(RT.db&&!GAS?'・<b>リアルタイム共有</b>（このClaudeのページのみ）：試合画面の「リアルタイム共有」を押すと、同じページを開いた人が「共有中の試合を探す」から参加し、同じ試合に同時に入力できます。入力する人はClaudeにログインし、このページのオーナーから編集者として招待されている必要があります。<br>':'')+(GAS?'':'・Safariの「履歴とWebサイトデータを消去」をすると消えるので、バックアップをおすすめします。')+'</p></div>';
+h+='<div class="card"><h2>使い方メモ</h2><p class="muted" style="margin-top:0">アプリの版：2026-12-01a（F12で合わせたら次のプレーへ・選んだプレーを色付きで表示）</p><p class="muted" style="line-height:1.7;margin:0">'+(GAS?'・選手・目標値・試合の記録は、操作するたびにGoogleスプレッドシートに自動保存され、同じURLを開いた端末と数秒ごとに連動します。':'・選手・目標値・試合の記録は、操作するたびにこの端末の中に自動保存されます。ログインは不要です。')+'試合の途中で閉じても、「記録」タブの一覧から「続きを記録」で再開できます。<br>・<b>練習モード</b>：「＋ 練習を記録」から。得点やローテーションを数えずに、選手ごとのプレーと評価だけを記録します。分析タブの「練習」で集計できます。<br>・試合の記録では、自チーム・相手チームどちらの選手もコート図から直接タップできます（切り替え不要）。<br>・終了した試合も「再開」「修正」で直せます。<br>・<b>分担して記録</b>：1台目（メイン）は得点をすべて入力。2台目は相手チームなど担当分だけ入力し、試合後に「合体用に書き出し」→ メイン側の「記録の修正」→「他の端末の記録を合体」で読み込みます。<br>'+(RT.db&&!GAS?'・<b>リアルタイム共有</b>（このClaudeのページのみ）：試合画面の「リアルタイム共有」を押すと、同じページを開いた人が「共有中の試合を探す」から参加し、同じ試合に同時に入力できます。入力する人はClaudeにログインし、このページのオーナーから編集者として招待されている必要があります。<br>':'')+(GAS?'':'・Safariの「履歴とWebサイトデータを消去」をすると消えるので、バックアップをおすすめします。')+'</p></div>';
 return h}
 
 function vSync(){var pre=GAS?vGas():hasC?'':vFirebase();var h=pre+'<div class="card"><h2>入力用と閲覧用の連動</h2>';
@@ -1466,7 +1466,7 @@ h+='<h3>打った位置別</h3><div class="tw"><table><tr><th class="l">位置</
 return h+'</div>'}
 
 /* ---------- Google版（Apps Script＋スプレッドシート） ---------- */
-var APPV='2026-11-27b';
+var APPV='2026-12-01a';
 /* ---------- 最新版への更新：開き直さずに、その場で新しい画面に入れ替える ---------- */
 var UPB=(function(){try{return localStorage.getItem('vb_upbase')}catch(e){return null}})()||'https://raw.githubusercontent.com/hirokiabe85298-sudo/volley-app/main/';
 var UP={v:null,busy:false,last:0};
@@ -1728,6 +1728,8 @@ function vhighlight(){var v=vpl(),m=V.mid&&findM(V.mid),info=vinfo(m),now=docume
 if(!info){if(now)now.textContent='時刻合わせ前　'+fmtT(v.currentTime);return}
 var t=info.offset+v.currentTime*1000,best=null,bd=1e12;vevents(m).forEach(function(x){var d=Math.abs(x.e.t-t);if(x.e.t<=t+(vwin(x.e)[1]*1000)&&d<bd){bd=d;best=x}});
 if(V.q.length&&V.q[V.qi]){best=V.q[V.qi];bd=0}
+var pk=U.vmode==='edit'?(U.editEv||V.pick):null,px=pk&&vfind(pk);if(px){best=px;bd=0}
+Array.prototype.forEach.call(document.querySelectorAll('.vrow2.pk'),function(r){if(!px||r.getAttribute('data-vid')!==pk)r.classList.remove('pk')});if(px){var pr=document.querySelector('.vlist .vrow2[data-vid="'+pk+'"]');if(pr){pr.classList.add('pk');pr.classList.remove('on')}V.lastHi=pk;if(now)now.innerHTML=fmtT(v.currentTime)+'　選択中：<b>'+esc((px.e.side==='O'?'相 ':px.e.sk==='TM'?'':'自 ')+evDesc(px.e))+'</b>';return}
 var q=V.q.length?'　（'+(V.qi+1)+'/'+V.q.length+'）':'';
 if(now)now.innerHTML=fmtT(v.currentTime)+q+(best&&bd<15000?'　<b>'+esc((best.e.side==='O'?'相 ':best.e.sk==='TM'?'':'自 ')+evDesc(best.e))+'</b>':'');
 var id=best&&bd<15000?best.e.id:null;if(id&&U.vunit==='rally'&&V.rmap&&V.rmap[id])id=V.rmap[id];if(id!==V.lastHi){V.lastHi=id;Array.prototype.forEach.call(document.querySelectorAll('.vrow2.on'),function(r){r.classList.remove('on')});if(id){var r=document.querySelector('.vrow2[data-vid="'+id+'"]');if(r&&V.q.length>1&&!vpl().paused){var rt=r.getBoundingClientRect(),vb=document.body.classList.contains('vside')?(document.querySelector('.top')||{getBoundingClientRect:function(){return{bottom:0}}}).getBoundingClientRect().bottom:document.getElementById('vwrap').getBoundingClientRect().bottom;if(rt.top<vb+8||rt.bottom>window.innerHeight-8)window.scrollBy({top:rt.top-vb-80,behavior:'smooth'})}if(r)r.classList.add('on')}}}
@@ -1739,8 +1741,11 @@ document.body.style.setProperty('--vtop',tb+'px');var slot=document.getElementBy
 window.addEventListener('resize',function(){if(U.tab==='vid')vlayout()});
 /* ↓・↑：一覧の次・前のプレー（ラリー）を再生。続けて再生中は、その順番で次・前へ */
 /* F12：選んでいるプレー（修正欄を開いているプレー → 再生中・選択中のプレー）を、今の動画の位置に合わせる（◎と同じ。合わせる前は「ここ」と同じ） */
-function vF12(){var id=U.editEv;if(!id&&vset().nojump!==true&&V.pick&&vfind(V.pick))id=V.pick;if(!id){var r=document.querySelector('.vlist .vrow2.on[data-vid]');if(r)id=r.getAttribute('data-vid')}
-if(!id){toast('合わせるプレーを選んでください（行を押す・↓↑）');return}var m=findM(V.mid),info=vinfo(m);if(info)VA.vme(id);else VA.vsync(id)}
+function vF12(){var id=U.editEv;if(!id&&V.pick&&vfind(V.pick))id=V.pick;if(!id){var r=document.querySelector('.vlist .vrow2.on[data-vid]');if(r)id=r.getAttribute('data-vid')}
+if(!id){toast('合わせるプレーを選んでください（行を押す・↓↑）');return}var m=findM(V.mid),info=vinfo(m);if(info)VA.vme(id);else VA.vsync(id);
+/* 合わせたら次のプレーへ進む（動かさない設定のときは選ぶだけ、それ以外は次のプレーの場面を再生） */
+var rs=Array.prototype.slice.call(document.querySelectorAll('.vlist .vrow2[data-vid]')),i=-1;rs.forEach(function(r,k){if(r.getAttribute('data-vid')===id)i=k});var nx=null,ax=vfind(id);for(var k=i+1;i>=0&&k<rs.length;k++){var cid=rs[k].getAttribute('data-vid'),cx=vfind(cid);/* 一緒に合わせた連動プレーは飛ばす */if(cx&&ax&&(cx.e.lk===id||ax.e.lk===cid))continue;nx=cid;break}if(!nx)return;
+var ed=!!U.editEv;V.pick=nx;if(ed)U.editEv=nx;if(vset().nojump===true){U.editEv=nx;render()}else{if(ed)render();VA.vgo(nx)}var t=document.querySelector('.vlist .vrow2[data-vid="'+nx+'"]');if(t)t.scrollIntoView({block:'center'});vhighlight()}
 function vstep(d){if(U.vmode==='edit'&&vset().nojump===true){var rs=Array.prototype.slice.call(document.querySelectorAll('.vlist .vrow2[data-vid]'));if(!rs.length)return;var ci=-1;rs.forEach(function(r,k){if(r.getAttribute('data-vid')===U.editEv)ci=k});var nj=ci<0?(d>0?0:rs.length-1):ci+d;if(nj<0||nj>=rs.length)return;U.editEv=rs[nj].getAttribute('data-vid');render();var t=document.querySelector('.vlist .vrow2[data-vid="'+U.editEv+'"]');if(t)t.scrollIntoView({block:'center'});return}
 if(V.q.length>1&&V.qi>=0){var j=V.qi+d;if(j>=0&&j<V.q.length)vplayIdx(j);return}
 var rows=Array.prototype.slice.call(document.querySelectorAll('.vlist .vrow2.can'));if(!rows.length)return;var i=-1;rows.forEach(function(r,k){if(r.classList.contains('on'))i=k});
@@ -1778,7 +1783,7 @@ var VA={
 vgo:function(id){var x=vfind(id);if(!x)return;V.pick=id;V.q=[x];V.qi=0;vseekAny(x.e)},
 vclip:function(id){var m=findM(V.mid);if(!m)return;m.clips=m.clips||{};if(m.clips[id])delete m.clips[id];else m.clips[id]=1;m.clv=Date.now();metaCh(m)},
 vclipClr:function(){var m=findM(V.mid);if(!m)return;ask('ミーティング用リストを空にしますか？','空にする').then(function(ok){if(!ok)return;m.clips={};m.clv=Date.now();if(U.vf)U.vf.cl='all';metaCh(m)})},
-vfixE:function(id){U.editEv=U.editEv===id?null:id;render()},
+vfixE:function(id){U.editEv=U.editEv===id?null:id;V.pick=id;render()},
 vfixAdd:function(){var m=findM(V.mid),info=vinfo(m),v=vpl();if(!m||!info||!v)return;var t=Math.round(info.offset+v.currentTime*1000);
 var si=m.sets.length-1,best=1e15;m.sets.forEach(function(s,i){s.events.forEach(function(e){var d=Math.abs(e.t-t);if(d<best){best=d;si=i}})});
 var ev=m.sets[si].events,idx=ev.length;for(var k=0;k<ev.length;k++)if(ev[k].t>t){idx=k;break}
@@ -1798,7 +1803,7 @@ vytHelp:function(){U.ytHelp=!U.ytHelp;render()},
 vsync:function(id){var x=vfind(id),v=vpl(),m=findM(V.mid);if(!x||!v||!m)return;m.videos=m.videos||{};m.videos[vkey()]={name:V.name,size:V.size,offset:Math.round(x.e.t-v.currentTime*1000),dur:V.dur,vts:Date.now()};toast('時刻を合わせました');metaCh(m)},
 vguess:function(){var m=findM(V.mid);if(!m||!V.lm)return;var st=V.lm-(V.dur||0)*1000;var evs=vevents(m);if(evs.length){var first=evs[0].e.t,last=evs[evs.length-1].e.t;if(st>last||st+V.dur*1000<first)st=V.lm}m.videos=m.videos||{};m.videos[vkey()]={name:V.name,size:V.size,offset:Math.round(st),dur:V.dur,vts:Date.now()};toast('ファイルの日時で合わせました。ずれていたら「やり直す」か±で調整してください');metaCh(m)},
 vlen:function(v){var x=VPRE[+v];if(!x)return;vset().vw={sr:x[1].slice(),ot:x[2].slice()};touch()},
-vme:function(id){var x=vfind(id),v=vpl(),m=findM(V.mid),info=vinfo(m);if(!x||!v||!info)return;info.adj=info.adj||{};var d=Math.round(info.offset+v.currentTime*1000-x.e.t)-(info.adj[id]||0);var n=vshift(m,info,x.e,d);toast((n>1?'このプレー以降の'+n+'件':'このプレー')+'を '+fmtT(v.currentTime)+' に合わせました');vsave(m,info)},
+vme:function(id){var x=vfind(id),v=vpl(),m=findM(V.mid),info=vinfo(m);if(!x||!v||!info)return;V.pick=id;info.adj=info.adj||{};var d=Math.round(info.offset+v.currentTime*1000-x.e.t)-(info.adj[id]||0);var n=vshift(m,info,x.e,d);toast((n>1?'このプレー以降の'+n+'件':'このプレー')+'を '+fmtT(v.currentTime)+' に合わせました');vsave(m,info)},
 vmj:function(v){var a=v.split('|'),m=findM(V.mid),info=vinfo(m),x=vfind(a[0]);if(!info||!x)return;info.adj=info.adj||{};var d=+a[1]===0?-(info.adj[a[0]]||0):+a[1];var n=vshift(m,info,x.e,d);if(n>1)toast('このプレー以降の'+n+'件を'+(d>0?'+':'−')+(Math.abs(d)/1000).toFixed(1)+'秒ずらしました');vsave(m,info)},
 vadj:function(d){var m=findM(V.mid),info=vinfo(m);if(!info)return;info.offset-=+d;vsave(m,info)},
 vresync:function(){var m=findM(V.mid),info=vinfo(m);if(m&&info){for(var k in m.videos)if(m.videos[k]===info)m.videos[k]={del:true,size:info.size,vts:Date.now()};metaCh(m)}},
