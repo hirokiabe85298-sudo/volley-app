@@ -108,6 +108,10 @@ button.cell{cursor:pointer}
 .plsum{margin-top:8px;padding:8px 10px;background:#f6f9ff;border-radius:10px;line-height:1.7;font-size:14px}.plv{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.plv>div{flex:1;min-width:0}
 .vselbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0;padding:8px;background:#fff7e0;border-radius:10px}.vselbar>span{flex-basis:100%;font-size:14px}.vck{font-size:20px;line-height:1;color:#2f6fd6;flex:0 0 auto}.vrow2.sel{background:#eaf2ff}
 .vaftbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#1b2230;color:#fff;font-size:14px;font-weight:700;box-shadow:0 -2px 8px rgba(0,0,0,.2)}.vaftbar input{width:22px;height:22px;margin:0}#app:has(.vaftbar),main:has(.vaftbar){padding-bottom:70px}body.vside .vaftbar{left:56vw}body.vfs .vaftbar{display:none}body:has(.vaftbar) #toast{bottom:calc(70px + env(safe-area-inset-bottom));z-index:45}
+.vrecbar{background:#fff7e0}
+body.vrecm #vwrap.vs-S video,body.vrecm .vs-S #ytbox{max-height:20vh}body.vrecm #vwrap.vs-M video,body.vrecm .vs-M #ytbox{max-height:26vh}body.vrecm #vwrap.vs-L video,body.vrecm .vs-L #ytbox{max-height:40vh}
+body.vrecm.land #vwrap{right:min(44vw,460px)}body.vrecm.land #vwrap video,body.vrecm.land #ytbox{max-height:42vh!important}
+body.vrecm.land .fcw{height:calc(100% - var(--vslot,0px))!important}body.vrecm.land main>.fc.rec{height:calc(100% - var(--vslot,0px))}
 .vstar{flex:0 0 auto;border:0;background:none;font-size:20px;line-height:1;color:#b8bfcc;padding:2px 4px;cursor:pointer}.vstar.on{color:#f0a500}
 .vfixed{background:#f6f9ff;border:1px solid #cfe0ff;border-radius:10px;padding:8px;margin:2px 0 8px}.vfixed select{max-width:100%}
 .vbar2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}.vbar2 b{font-size:16px}.vbar2 .vfl{margin-top:0;flex-basis:100%}
@@ -828,11 +832,14 @@ return'<div class="sflow"><div class="sf-l"><span class="tagU">'+esc(SN(m,'U','s
 function scoreBar(m,s){var no=m.sets.length;
 if(m.noScore){var rn=0;lastSet(m).events.forEach(function(e){if(e.sk!=='ADJ'&&e.sk!=='SUB'&&!e.np&&(e.pt||0)!==0)rn++});return'<div class="sbar"><button class="btn sm" data-a="closeM" aria-label="一覧へ">←</button><div style="flex:1;min-width:0"><span class="chip pr">ラリー</span> <b style="white-space:nowrap">'+esc(m.opponent||'')+'</b></div><div class="sb-score"><b>'+(rn+1)+'</b><span class="sb-set">本目</span></div><button class="btn sm" data-a="undo">↶戻す</button></div>'}
 return'<div class="sbar"><button class="btn sm" data-a="closeM" aria-label="一覧へ">←</button><div class="sb-score"><span class="sb-set">第'+no+'S</span><b>'+s.us+'</b><span class="sb-dash">-</span><b>'+s.th+'</b></div><div class="sb-rot"><span class="tagU">'+esc(SN(m,'U','s'))+'S'+s.rot+'</span><span class="tagO">'+esc(SN(m,'O','s'))+'S'+s.orot+'</span></div><span class="pill '+(s.sv?'s':'r')+'">🏐'+esc(SN(m,s.sv?'U':'O','s'))+'</span><button class="btn sm" data-a="undo">↶戻す</button></div>'+(ui().flow!==false?flowHTML(lastSet(m),m):'')}
+function vrecHead(m){if(V.mid!==m.id){V.mid=m.id;V.cur=-1;V.url=null}vytSync(m);var h='<div id="vslot"></div>';
+if(V.url&&V.mid===m.id)return h;
+var fs=V.files;return h+'<div class="card vrecbar"><b>🎬 動画を見ながら記録</b><p class="muted" style="margin:4px 0 8px">この試合の動画を選んでください。記録の時刻は動画の再生位置になるので、あとで時刻合わせをしなくても動画で振り返れます。</p>'+(fs.length?fs.map(function(f,i){return'<button class="btn sm" style="margin:0 6px 6px 0" data-a="vrecUse" data-v="'+i+'">'+(f.yt?'▶ YouTube：':'🎞 ')+esc(f.name)+'</button>'}).join(''):'')+'<label class="btn" style="display:block;text-align:center;margin-top:4px">この端末の動画を選ぶ<input type="file" accept="video/*" data-c="vfile" multiple style="display:none"></label><p class="muted" style="margin:6px 0 0">YouTube（限定公開）の動画は、「動画」→「動画を追加・管理」で登録するとここに出ます。</p><div class="row" style="margin-top:6px"><button class="btn sm" data-a="vrecT">やめる</button></div></div>'}
 function vMatch(m){if(SY.view||RO())return auBanner()+vWatch(m);if(isPr(m))return vPractice(m);var set=lastSet(m),s=setState(set),no=m.sets.length;
 var sync=m.shared&&RT.db?(RT.synced[m.id]===true?'':RT.synced[m.id]==='slow'?' <span class="chip">接続待ち</span>':' <span class="chip">同期中…</span>'):'';
 if(m.status==='done')return'<div class="row" style="margin-bottom:8px;justify-content:space-between"><button class="btn sm" data-a="closeM">← 一覧へ</button><span>'+statusChip(m)+sync+'</span></div><div class="card"><h2>'+esc(mlabel(m))+'</h2><p>この試合は終了しています（'+realSets(m).map(setScore).join(' / ')+'）。</p><div class="row"><button class="btn pri" data-a="resumeM" data-v="'+m.id+'">記録を再開</button><button class="btn" data-a="editM" data-v="'+m.id+'">記録を修正</button></div></div>';
 U.sbar=scoreBar(m,s);
-var h='';
+var h=U.vrec?vrecHead(m):'';
 if(sync)h+='<div class="muted minfo" style="margin:0 0 6px">'+statusChip(m)+sync+'</div>';
 if(set.done){var key='set:'+m.id+':'+no;if(U.luKey!==key){if(m.rally)initRallyLu(set,true);else if(isSc(m))initScoutLu(set);else initLu(m.teamId,set);U.luKey=key}
 return h+'<div class="card"><h2>第'+no+'セット終了（'+setScore(set)+'）</h2><div class="row"><button class="btn" data-a="reopen">セット終了を取り消す</button><button class="btn pri" data-a="endMatch">試合終了</button></div></div><div class="card"><h2 style="font-size:16px">第'+(no+1)+'セットの準備</h2></div>'+(m.rally?rallyLuHTML(SN(m,'U'),SN(m,'O')):isSc(m)?scoutLuHTML(SN(m,'U'),SN(m,'O')):'<div class="card">'+luForm(m.teamId)+'</div><div class="card">'+oluForm()+'</div>')+'<div class="card">'+(U.luErr?'<div class="err" style="margin:0 0 8px">'+esc(U.luErr)+'</div>':'')+'<button class="btn pri" data-a="nextSet" style="width:100%">第'+(no+1)+'セット開始</button></div>'}
@@ -859,7 +866,7 @@ if(m.pool)h+='<div class="fcw pool"><div class="fc rec">'+(zt?zoneHalf('O',zl):'
 else h+='<div class="fcw"><div class="fc rec">'+(zt==='O'?zoneHalf('O',zl):halfHTML(m,'O',s.ol,{act:'p',setter:s.osetter,serve:!s.sv,ret:riO}))+'<div class="net">ネット</div>'+(zt==='U'?zoneHalf('U',zl):halfHTML(m,'U',s.lu,{act:'p',setter:s.setter,serve:s.sv,ret:riU}))+'</div><div class="cside">'+sideBox(m,set,'O',libO)+'<div class="csnet"></div>'+sideBox(m,set,'U',libU)+'</div></div>';
 var ev=ordEv(set.events).filter(function(e){return e.sk!=='ADJ'}).slice(-4).reverse();var h0=h;
 h+='<ul class="log mini">'+(ev.length?ev.map(logLi).join(''):'<li class="muted">まだ記録はありません</li>')+'</ul>';
-h+='<div class="card"><div class="muted" style="margin-bottom:6px">修正・その他</div><div class="row adj"><button class="btn sm" data-a="rot" data-v="U:1">自ローテ↷</button><button class="btn sm" data-a="rot" data-v="U:-1">自ローテ↶</button><button class="btn sm" data-a="rot" data-v="O:1">相ローテ↷</button><button class="btn sm" data-a="rot" data-v="O:-1">相ローテ↶</button><button class="btn sm" data-a="svt">サーブ権切替</button></div>';
+h+='<div class="card"><div class="muted" style="margin-bottom:6px">修正・その他</div><div class="row adj"><button class="btn sm'+(U.vrec?' pri':'')+'" data-a="vrecT">🎬 動画を見ながら記録'+(U.vrec?'：オン':'')+'</button>'+(U.vrec&&V.url&&V.files.length>1?'<button class="btn sm" data-a="vrecPick">動画を変える</button>':'')+'<button class="btn sm" data-a="rot" data-v="U:1">自ローテ↷</button><button class="btn sm" data-a="rot" data-v="U:-1">自ローテ↶</button><button class="btn sm" data-a="rot" data-v="O:1">相ローテ↷</button><button class="btn sm" data-a="rot" data-v="O:-1">相ローテ↶</button><button class="btn sm" data-a="svt">サーブ権切替</button></div>';
 h+='<div class="row" style="margin-top:10px"><button class="btn" data-a="endSet">セット終了</button><button class="btn" data-a="luEd" data-v="">スタメン修正</button><button class="btn" data-a="scf" data-v="open">点数修正</button><button class="btn" data-a="editM" data-v="'+m.id+'">記録の修正</button><button class="btn" data-a="expM" data-v="'+m.id+'">合体用に書き出し</button>'+(RT.db&&!m.shared?'<button class="btn" data-a="rtShare">リアルタイム共有</button>':'')+'<button class="btn red sm" data-a="discard" style="margin-left:auto">試合を削除</button></div></div>';
 var landT='';if(isLand()){landT=h.slice(h0.length);h=h0}
 var pside=U.p?sideOf(m,U.p):(U.sk==='SV'?(s.sv?'U':'O'):null);
@@ -1056,7 +1063,7 @@ h+='<label class="f">バックアップから復元</label><input type="file" ac
 h+='<div style="margin-top:8px"><button class="btn sm" data-a="bk">テキストで表示／貼り付け</button></div>';
 if(U.bk)h+='<textarea id="bk" readonly style="margin-top:8px">'+esc(JSON.stringify(S))+'</textarea><button class="btn sm" data-a="copyBk">コピー</button><label class="f">貼り付けて復元</label><textarea id="imp" style="min-height:70px"></textarea><button class="btn sm" data-a="imp" style="margin-top:6px">復元する</button>';
 h+='</div>';
-h+='<div class="card"><h2>使い方メモ</h2><p class="muted" style="margin-top:0">アプリの版：2026-12-01g（動画の一覧の得点をプレー時点の得点に）</p><p class="muted" style="line-height:1.7;margin:0">'+(GAS?'・選手・目標値・試合の記録は、操作するたびにGoogleスプレッドシートに自動保存され、同じURLを開いた端末と数秒ごとに連動します。':'・選手・目標値・試合の記録は、操作するたびにこの端末の中に自動保存されます。ログインは不要です。')+'試合の途中で閉じても、「記録」タブの一覧から「続きを記録」で再開できます。<br>・<b>練習モード</b>：「＋ 練習を記録」から。得点やローテーションを数えずに、選手ごとのプレーと評価だけを記録します。分析タブの「練習」で集計できます。<br>・試合の記録では、自チーム・相手チームどちらの選手もコート図から直接タップできます（切り替え不要）。<br>・終了した試合も「再開」「修正」で直せます。<br>・<b>分担して記録</b>：1台目（メイン）は得点をすべて入力。2台目は相手チームなど担当分だけ入力し、試合後に「合体用に書き出し」→ メイン側の「記録の修正」→「他の端末の記録を合体」で読み込みます。<br>'+(RT.db&&!GAS?'・<b>リアルタイム共有</b>（このClaudeのページのみ）：試合画面の「リアルタイム共有」を押すと、同じページを開いた人が「共有中の試合を探す」から参加し、同じ試合に同時に入力できます。入力する人はClaudeにログインし、このページのオーナーから編集者として招待されている必要があります。<br>':'')+(GAS?'':'・Safariの「履歴とWebサイトデータを消去」をすると消えるので、バックアップをおすすめします。')+'</p></div>';
+h+='<div class="card"><h2>使い方メモ</h2><p class="muted" style="margin-top:0">アプリの版：2026-12-07a（動画を見ながら試合を記録するモード）</p><p class="muted" style="line-height:1.7;margin:0">'+(GAS?'・選手・目標値・試合の記録は、操作するたびにGoogleスプレッドシートに自動保存され、同じURLを開いた端末と数秒ごとに連動します。':'・選手・目標値・試合の記録は、操作するたびにこの端末の中に自動保存されます。ログインは不要です。')+'試合の途中で閉じても、「記録」タブの一覧から「続きを記録」で再開できます。<br>・<b>練習モード</b>：「＋ 練習を記録」から。得点やローテーションを数えずに、選手ごとのプレーと評価だけを記録します。分析タブの「練習」で集計できます。<br>・試合の記録では、自チーム・相手チームどちらの選手もコート図から直接タップできます（切り替え不要）。<br>・終了した試合も「再開」「修正」で直せます。<br>・<b>分担して記録</b>：1台目（メイン）は得点をすべて入力。2台目は相手チームなど担当分だけ入力し、試合後に「合体用に書き出し」→ メイン側の「記録の修正」→「他の端末の記録を合体」で読み込みます。<br>'+(RT.db&&!GAS?'・<b>リアルタイム共有</b>（このClaudeのページのみ）：試合画面の「リアルタイム共有」を押すと、同じページを開いた人が「共有中の試合を探す」から参加し、同じ試合に同時に入力できます。入力する人はClaudeにログインし、このページのオーナーから編集者として招待されている必要があります。<br>':'')+(GAS?'':'・Safariの「履歴とWebサイトデータを消去」をすると消えるので、バックアップをおすすめします。')+'</p></div>';
 return h}
 
 function vSync(){var pre=GAS?vGas():hasC?'':vFirebase();var h=pre+'<div class="card"><h2>入力用と閲覧用の連動</h2>';
@@ -1405,7 +1412,11 @@ if(e.sk==='DG'){if(e.r==='A'||e.r==='B')return{hint:'打ったアタッカーを
 return null}
 function rallyEvents(set){var out=[];for(var i=set.events.length-1;i>=0;i--){var x=set.events[i];if(x.sk!=='ADJ'&&x.sk!=='SUB'&&!x.np&&(x.pt||0)!==0)break;out.unshift(x)}return out}
 /* 記録の時刻：同じ端末で同じミリ秒に複数入っても順番が入れ替わらないよう、必ず前より後の時刻にする */
-var lastT=0,VT=0;function nowT(){var n=VT||Date.now();if(n<=lastT)n=lastT+1;lastT=n;return n}
+var lastT=0,VT=0;function nowT(){var vr=vrecT();if(vr){var n0=vr;if(n0===lastT)n0++;lastT=n0;return n0}var n=VT||Date.now();if(n<=lastT)n=lastT+1;lastT=n;return n}
+/* 動画を見ながら記録：記録の時刻＝その動画の再生位置（時刻合わせが要らない） */
+function vrecOn(){return!!(U&&U.vrec&&U.tab==='rec'&&S.openId&&V.url&&V.mid===S.openId)}
+function vrecT(){if(!vrecOn())return 0;var m=findM(S.openId),v=vpl();if(!m||!v)return 0;var info=vinfo(m);if(!info){var lastE=0;m.sets.forEach(function(st){st.events.forEach(function(e){if(e.t>lastE)lastE=e.t})});var base=lastE?lastE+1000-Math.round(v.currentTime*1000):Date.now()-Math.round(v.currentTime*1000);
+m.videos=m.videos||{};m.videos[vkey()]={name:V.name,size:V.size,offset:Math.round(base),dur:V.dur,vts:Date.now()};info=m.videos[vkey()];metaCh(m)}return Math.round(info.offset+v.currentTime*1000)}
 /* 連動で入れた「原因」側（サーブ、スパイク）は、結果側（レセプション、ブロック・ディグ）の前に並べる */
 function causeOf(lk,pr){return!!(lk&&pr&&((lk.sk==='SV'&&pr.sk==='RC')||(lk.sk==='AT'&&(pr.sk==='DG'||pr.sk==='BL'))))}
 function insBefore(m,si,e,ref){var ev=m.sets[si].events,i=ev.indexOf(ref);if(i<0){pushEv(m,si,e);return}e.c=e.c||nowT();e.t=ref.t;e.o=(ref.o||0)-1;ev.splice(i,0,e);if(m.shared)rtMineAdd(m,si,e)}
@@ -1413,7 +1424,7 @@ function ordEv(list){var ev=list.slice();for(var i=0;i<ev.length;i++){var e=ev[i
 function fixLinkOrder(X){(X.matches||[]).forEach(function(m){if(m.shared)return;(m.sets||[]).forEach(function(set){var ev=set.events||[];for(var i=0;i<ev.length;i++){var e=ev[i];if(!e.lk)continue;var j=-1;for(var k=0;k<i;k++)if(ev[k].id===e.lk)j=k;if(j<0||!causeOf(e,ev[j]))continue;ev.splice(i,1);e.t=ev[j].t;e.o=(ev[j].o||0)-1;ev.splice(j,0,e)}
 /* 連動のプレーは元のプレーと同じ時刻にそろえる */
 var byId={};ev.forEach(function(x){byId[x.id]=x});ev.forEach(function(x){var p=x.lk&&byId[x.lk];if(p&&x.t!==p.t&&Math.abs(x.t-p.t)<120000){if(!x.c)x.c=x.t;x.o=ev.indexOf(x)<ev.indexOf(p)?(p.o||0)-1:(p.o||0)+1;x.t=p.t}})})})}
-function pushEv(m,si,e){m.sets[si].events.push(e);if(m.shared)rtMineAdd(m,si,e)}
+function pushEv(m,si,e){if(vrecOn()&&!e.c)e.c=Date.now();m.sets[si].events.push(e);if(m.shared)rtMineAdd(m,si,e)}
 function mkLinked(m,o,side,p,primary){var def=RES[o.sk].filter(function(x){return x.k===o.r})[0];var e={id:uid(),t:primary.t,c:nowT(),o:(primary.o||0)+1,by:dev,side:side,p:p,sk:o.sk,r:o.r,pt:def?def.pt:0,lk:primary.id};if(o.mt)e.mt=o.mt;if(e.pt!==0||primary.np)e.np=true;return e}
 function applyLinks(m,si,e,s){var set=m.sets[si],pr=isPr(m),other=e.side==='O'?'U':'O';
 // レセプション → サーブを自動で合わせる
@@ -1466,7 +1477,7 @@ h+='<h3>打った位置別</h3><div class="tw"><table><tr><th class="l">位置</
 return h+'</div>'}
 
 /* ---------- Google版（Apps Script＋スプレッドシート） ---------- */
-var APPV='2026-12-01g';
+var APPV='2026-12-07a';
 /* ---------- 最新版への更新：開き直さずに、その場で新しい画面に入れ替える ---------- */
 var UPB=(function(){try{return localStorage.getItem('vb_upbase')}catch(e){return null}})()||'https://raw.githubusercontent.com/hirokiabe85298-sudo/volley-app/main/';
 var UP={v:null,busy:false,last:0};
@@ -1742,11 +1753,11 @@ var q=V.q.length?'　（'+(V.qi+1)+'/'+V.q.length+'）':'';
 if(now)now.innerHTML=fmtT(v.currentTime)+q+(best&&bd<15000?'　<b>'+esc((best.e.side==='O'?'相 ':best.e.sk==='TM'?'':'自 ')+evDesc(best.e))+'</b>':'');
 var id=best&&bd<15000?best.e.id:null;if(id&&U.vunit==='rally'&&V.rmap&&V.rmap[id])id=V.rmap[id];if(id!==V.lastHi){V.lastHi=id;Array.prototype.forEach.call(document.querySelectorAll('.vrow2.on'),function(r){r.classList.remove('on')});if(id){var r=document.querySelector('.vrow2[data-vid="'+id+'"]');if(r&&V.q.length>1&&!vpl().paused){var rt=r.getBoundingClientRect(),vb=document.body.classList.contains('vside')?(document.querySelector('.top')||{getBoundingClientRect:function(){return{bottom:0}}}).getBoundingClientRect().bottom:document.getElementById('vwrap').getBoundingClientRect().bottom;if(rt.top<vb+8||rt.bottom>window.innerHeight-8)window.scrollBy({top:rt.top-vb-80,behavior:'smooth'})}if(r)r.classList.add('on')}}}
 /* 動画の配置：縦向きは上に固定（大きさは 小・中・大）、横向きの広い画面は左に動画・右に一覧 */
-function vlayout(){var w=document.getElementById('vwrap');if(!w)return;var u=vset(),sz=u.vsz||'M',side=window.innerWidth>=820&&window.innerWidth>window.innerHeight;
+function vlayout(){var w=document.getElementById('vwrap');if(!w)return;var u=vset(),sz=u.vsz||'M',vr=vrecOn(),side=!vr&&window.innerWidth>=820&&window.innerWidth>window.innerHeight;document.body.classList.toggle('vrecm',vr&&w.style.display!=='none');
 w.classList.remove('vs-S','vs-M','vs-L');w.classList.add('vs-'+sz);var sb=w.querySelector('[data-vc="size"]');if(sb)sb.textContent='画面 '+({S:'小',M:'中',L:'大'})[sz];
 document.body.classList.toggle('vside',side&&w.style.display!=='none');var top=document.querySelector('.top'),tb=top?Math.max(0,top.getBoundingClientRect().bottom):0;w.style.top=tb+'px';
-document.body.style.setProperty('--vtop',tb+'px');var slot=document.getElementById('vslot');if(slot)slot.style.height=side?'0px':w.offsetHeight+'px'}
-window.addEventListener('resize',function(){if(U.tab==='vid')vlayout()});
+document.body.style.setProperty('--vtop',tb+'px');var slot=document.getElementById('vslot');if(slot)slot.style.height=side?'0px':w.offsetHeight+'px';document.body.style.setProperty('--vslot',(side?0:w.offsetHeight)+'px')}
+window.addEventListener('resize',function(){if(U.tab==='vid'||vrecOn())vlayout()});
 /* ↓・↑：一覧の次・前のプレー（ラリー）を再生。続けて再生中は、その順番で次・前へ */
 /* F12：選んでいるプレー（修正欄を開いているプレー → 再生中・選択中のプレー）を、今の動画の位置に合わせる（◎と同じ。合わせる前は「ここ」と同じ） */
 function vF12(){var id=U.editEv;if(!id&&V.pick&&vfind(V.pick))id=V.pick;if(!id){var r=document.querySelector('.vlist .vrow2.on[data-vid]');if(r)id=r.getAttribute('data-vid')}
@@ -1764,7 +1775,7 @@ if(ed){/* 修正欄を開いていれば、修正欄も次のプレーへ移す 
 if(rows[j].classList.contains('vrr'))VA.vgoR(id);else VA.vgo(id);rows[j].scrollIntoView({block:'center',behavior:'smooth'});
 rows.forEach(function(r){r.classList.remove('on')});rows[j].classList.add('on');V.lastHi=id}
 /* キーボード：F12で選んでいるプレーを今の位置に合わせる、←・−で1秒戻す、→・＋・＾で1秒進める、↓↑で次・前のプレー、スペースで一時停止・再生（入力欄に文字を打っているときは効かない） */
-document.addEventListener('keydown',function(ev){if(U.tab!=='vid'||!V.url||ev.ctrlKey||ev.metaKey||ev.altKey||ev.isComposing)return;var el=ev.target,tg=el&&el.tagName;if(ev.key==='F12'&&U.vmode==='edit'){ev.preventDefault();vF12();return}if((tg==='INPUT'&&!/^(checkbox|radio|button|submit|range)$/.test(el.type||''))||tg==='TEXTAREA'||tg==='SELECT'||(el&&el.isContentEditable))return;
+document.addEventListener('keydown',function(ev){if((U.tab!=='vid'&&!vrecOn())||!V.url||ev.ctrlKey||ev.metaKey||ev.altKey||ev.isComposing)return;var el=ev.target,tg=el&&el.tagName;if(ev.key==='F12'&&U.vmode==='edit'){ev.preventDefault();vF12();return}if((tg==='INPUT'&&!/^(checkbox|radio|button|submit|range)$/.test(el.type||''))||tg==='TEXTAREA'||tg==='SELECT'||(el&&el.isContentEditable))return;
 /* チェックボックスを押した直後でもキー操作が効くように、チェックボックスでのスペースは一時停止・再生に使う */
 var k=ev.key,v=vpl();if(!v)return;var d=k==='ArrowLeft'?-1:k==='ArrowRight'?1:k==='-'||k==='−'||k==='ー'||ev.code==='NumpadSubtract'||ev.code==='Minus'?-1:k==='+'||k==='＋'||k==='='||k==='^'||k==='＾'||ev.code==='Equal'||ev.code==='NumpadAdd'?1:0;
 if(d){ev.preventDefault();v.currentTime=Math.max(0,Math.min((v.duration||1e9),v.currentTime+d));vhighlight();return}
@@ -1776,9 +1787,9 @@ try{if(on){if(w.requestFullscreen&&!document.fullscreenElement){var p=w.requestF
 else{if(document.fullscreenElement&&document.exitFullscreen){var q=document.exitFullscreen();if(q&&q.catch)q.catch(function(){})}else if(document.webkitFullscreenElement&&document.webkitExitFullscreen)document.webkitExitFullscreen()}}catch(e){}
 if(on&&!w.requestFullscreen&&!w.webkitRequestFullscreen)toast('横向きにすると大きく見られます');vlayout()}
 ['fullscreenchange','webkitfullscreenchange'].forEach(function(n){document.addEventListener(n,function(){if(!(document.fullscreenElement||document.webkitFullscreenElement)&&document.body.classList.contains('vfs'))vfull(false)})});
-function setupVideo(){var w=vplayer(),v=vpl(),show=U.tab==='vid'&&!!V.url;
+function setupVideo(){var w=vplayer(),v=vpl(),show=(U.tab==='vid'||vrecOn())&&!!V.url;
 if(!show&&!v.paused)v.pause();w.style.display=show?'block':'none';document.body.classList.toggle('vidmode',show);
-if(!show){document.body.classList.remove('vside');if(document.body.classList.contains('vfs'))vfull(false)}if(show){var nj=w.querySelector('.vnj'),cb=w.querySelector('#vnojump');if(nj)nj.style.display=U.vmode==='edit'?'':'none';w.querySelector('#vctl').classList.toggle('hasnj',U.vmode==='edit');if(cb)cb.checked=vset().nojump===true;vlayout();vhighlight()}}
+if(!show){document.body.classList.remove('vside');if(document.body.classList.contains('vfs'))vfull(false)}if(show&&U.tab==='rec'){var nj0=w.querySelector('.vnj');if(nj0)nj0.style.display='none';w.querySelector('#vctl').classList.remove('hasnj');vlayout()}else if(show){var nj=w.querySelector('.vnj'),cb=w.querySelector('#vnojump');if(nj)nj.style.display=U.vmode==='edit'?'':'none';w.querySelector('#vctl').classList.toggle('hasnj',U.vmode==='edit');if(cb)cb.checked=vset().nojump===true;vlayout();vhighlight()}}
 function vseek(e,play,endE){var v=vpl(),m=findM(V.mid),info=vinfo(m);if(!v||!info)return;var vt=vtime(e,info);var wn=vwin(e),st=Math.max(0,vt-wn[0]);v.currentTime=st;V.clipEnd=endE?vtime(endE,info)+vwin(endE)[1]:vt+wn[1];if(play!==false){var p=v.play();if(p&&p.catch)p.catch(function(){})}}
 /* 続けて再生：連動したプレー（同じ時刻）は、相手のプレーも一覧にあれば飛ばす */
 function vdedup(q){var ids={};q.forEach(function(x){ids[x.e.id]=1});return q.filter(function(x){var e=x.e;if(!e.lk)return true;if(ids[e.lk])return false;return true})}
@@ -1795,6 +1806,9 @@ vgo:function(id){var x=vfind(id);if(!x)return;V.pick=id;V.q=[x];V.qi=0;vseekAny(
 vclip:function(id){var m=findM(V.mid);if(!m)return;m.clips=m.clips||{};if(m.clips[id])delete m.clips[id];else m.clips[id]=1;m.clv=Date.now();metaCh(m)},
 vclipClr:function(){var m=findM(V.mid);if(!m)return;ask('ミーティング用リストを空にしますか？','空にする').then(function(ok){if(!ok)return;m.clips={};m.clv=Date.now();if(U.vf)U.vf.cl='all';metaCh(m)})},
 vpickO:function(id){V.pick=id;render();toast('動画の外にあるプレーです。動画をこのプレーの瞬間に止めて ◎ か F12 で合わせてください')},
+vrecT:function(){U.vrec=!U.vrec;if(U.vrec){var m=openM();if(m){V.mid=m.id;V.q=[];V.clipEnd=null}}else{try{var v=vpl();if(v&&!v.paused)v.pause()}catch(e){}U.vmode='top'}render();window.scrollTo(0,0)},
+vrecUse:function(i){V.cur=-1;V.q=[];V.clipEnd=null;vuse(+i);render();toast('記録の時刻は動画の再生位置になります（スペース＝一時停止、←→＝1秒）')},
+vrecPick:function(){V.url=null;V.cur=-1;render()},
 vfixE:function(id){U.editEv=U.editEv===id?null:id;V.pick=id;render()},
 vfixAdd:function(){var m=findM(V.mid),info=vinfo(m),v=vpl();if(!m||!info||!v)return;var T=Math.round(info.offset+v.currentTime*1000);
 /* 並べる場所は、時刻合わせ後の（画面に出ている）時刻で決める。◎で直したプレーがあっても正しいラリーに入る */
@@ -1838,7 +1852,7 @@ vnext:function(){if(V.q.length&&V.qi<V.q.length-1)vplayIdx(V.qi+1)}
 function ytHelpHTML(){return'<div class="card" style="background:#f6f9ff;margin-top:8px;line-height:1.75;font-size:13px"><b>YouTubeに安全に上げる手順</b><br>①学校・部で決めたアカウントを使う（個人のアカウントは使わない）。2段階認証をオンにする<br>②アップロードの「公開設定」で<b>限定公開</b>を選ぶ（公開にしない）<br>③「視聴者」は「いいえ、子ども向けではありません」を選ぶ（子ども向けにすると、このアプリで再生・操作できないことがあります）<br>④詳細設定で<b>コメントをオフ</b>、「埋め込みを許可」はオンのまま（オフだとこのアプリで再生できません）<br>⑤タイトルや説明に、学校名・選手の名前・大会名を書かない（例：「1115-1」など記号だけ）<br>⑥チャンネルのホームに動画を表示しない設定にし、再生リストに入れる場合も限定公開の再生リストにする<br>⑦リンクはこのアプリに登録するだけにして、SNSやLINEのグループなどに貼らない<br>⑧使い終わったら（例：大会後や学期末）動画を削除するか非公開にする<br>⑨選手・保護者への撮影と利用の目的の説明・同意は、学校や部のルールに合わせる<br><span class="muted">限定公開は「リンクを知っている人なら誰でも見られる」設定です。リンクが外に出ると見られてしまうので、⑦が一番大切です。</span></div>'}
 function vChange(c,v,e,d){
 if(c==='vfile'){var fl=e.target.files;if(!fl||!fl.length)return true;var first=-1;Array.prototype.forEach.call(fl,function(f){var k=f.name+'_'+f.size;if(V.files.some(function(x){return vkeyOf(x)===k}))return;V.files.push({file:f,url:URL.createObjectURL(f),name:f.name,size:f.size,lm:f.lastModified||0,dur:0});if(first<0)first=V.files.length-1});
-V.files.sort(function(a,b){return(a.yt?1:0)-(b.yt?1:0)||(a.lm||0)-(b.lm||0)});V.q=[];V.qi=-1;if(first>=0){var nf=fl[0],ni=-1;V.files.forEach(function(x,i){if(x.name===nf.name&&x.size===nf.size)ni=i});V.cur=-1;vuse(ni>=0?ni:0);U.vmode=vinfo(findM(V.mid))?'view':'edit';render()}else render();e.target.value='';return true}
+V.files.sort(function(a,b){return(a.yt?1:0)-(b.yt?1:0)||(a.lm||0)-(b.lm||0)});V.q=[];V.qi=-1;if(first>=0){var nf=fl[0],ni=-1;V.files.forEach(function(x,i){if(x.name===nf.name&&x.size===nf.size)ni=i});V.cur=-1;vuse(ni>=0?ni:0);U.vmode=vinfo(findM(V.mid))?'view':'edit';render();if(U.vrec&&U.tab==='rec')toast('記録の時刻は動画の再生位置になります（スペース＝一時停止、←→＝1秒）')}else render();e.target.value='';return true}
 if(c==='vmid'){V.mid=v;V.q=[];render();return true}
 if(c==='vf'){U.vf=U.vf||{};U.vf[d.k]=v;if(d.k==='sk'){U.vf.r='all';U.vf.z='all'}V.q=[];render();return true}
 if(c==='vafter'){vset().vafter=e.target.checked;touch();return true}
