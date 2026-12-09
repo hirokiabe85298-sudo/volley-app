@@ -269,7 +269,10 @@ table.dt{border-collapse:collapse;margin:14px 0 0;font-size:15px}
 <script src="q.js"></script>
 <script>
 {
-const Q=window.QD||[];
+/* 問題に m:'YYYY-MM'（公開月）があれば、その月の1日から出題に加える。m がない問題はすぐに出題 */
+const NOWM=(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))(new Date());
+const Q=(window.QD||[]).filter(q=>!q.m||q.m<=NOWM);
+const NEWQ=Q.filter(q=>q.m===NOWM).length;
 const G=[{n:'知能分野',f:['文章理解','判断推理','数的推理','資料解釈']},{n:'社会科学',f:['政治','経済','社会']},{n:'人文科学',f:['日本史','世界史','地理','国語','文学・芸術']},{n:'自然科学',f:['数学','物理','化学','生物','地学']}];
 const GENF=['数的推理','数学','資料解釈'];
 const K=q=>q.f+'|'+q.q.slice(0,18)+(q.p?q.p.slice(0,10):'')+q.o[0].slice(0,8);
@@ -373,7 +376,7 @@ function rToday(){
   const g=D.C.goal,n=D.L[t]||0,dq=due().length;
   $('goalTxt').textContent=n+' / '+g+'問';
   $('goalBar').style.width=Math.min(100,n/g*100)+'%';
-  $('goalSub').textContent=(n>=g?'今日の目標を達成しました。余裕があればもう1セット。':'あと'+(g-n)+'問。')+(dq?' 復習のタイミングが来た問題が'+dq+'問あります。':'');
+  $('goalSub').textContent=(n>=g?'今日の目標を達成しました。余裕があればもう1セット。':'あと'+(g-n)+'問。')+(dq?' 復習のタイミングが来た問題が'+dq+'問あります。':'')+(NEWQ?' 今月の新しい問題が'+NEWQ+'問追加されています。':'');
   $('goDaily').textContent=n>=g?'もう1セット解く（'+g+'問）':'今日のセットを始める（'+Math.max(5,g-n)+'問）';
   const w=weak().length;$('mWeak').disabled=!w;$('weakSub').textContent=w?'前回まちがえた'+w+'問を解き直す':'まちがえた問題はありません';
   const last=D.M.length?D.M[D.M.length-1]:null,L2=ex?diffD(t,ex):999,mockDue=L2<=90&&L2>=0&&(!last||diffD(last.d,t)>=7);
