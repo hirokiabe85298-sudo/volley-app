@@ -34,7 +34,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <body>
 
 <style>
-.top{border-bottom:2px solid var(--line);background:repeating-linear-gradient(90deg,transparent 0 22px,var(--mk2) 22px 24px);position:sticky;top:0;z-index:5}
+.top{border-bottom:2px solid var(--mk);background:var(--bg);position:sticky;top:0;z-index:5;box-shadow:0 4px 12px light-dark(rgba(27,29,36,.08),rgba(0,0,0,.4))}
+.top::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:repeating-linear-gradient(90deg,var(--mk) 0 22px,transparent 22px 26px)}
+.top h1{color:var(--ink)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px}
 .top h1{font-size:19px}.top h1 small{display:block;font:400 12px "BIZ UDPGothic";color:var(--mute)}
 .streak{font-weight:700;color:var(--mk);white-space:nowrap;font-size:14px}
