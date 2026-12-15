@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>採用試験ドリル</title>
 <script>try{var c=localStorage.getItem('drill-choice');if(c&&location.hash!=='#select'&&/^(kitakyushu|tfd|fukuoka-fd|shimonoseki-fd|kinko-fd)$/.test(c))location.replace(c+'/')}catch(e){}</script>
+<meta name="theme-color" content="#d9404f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -40,6 +43,7 @@ a.opt em{font-style:normal;font-size:12px;font-weight:700;color:var(--mk);margin
     <a class="opt" data-c="kinko-fd" href="kinko-fd/"><i class="ov"></i><div><b>北九州近郊の消防本部</b><span>遠賀郡・中間市・直方市など。SPI練習と教養試験の模試</span></div></a>
     <a class="opt" data-c="tfd" href="tfd/"><i class="ov"></i><div><b>東京消防庁 消防官Ⅲ類</b><span>高校卒業程度の教養試験。英文理解・空間概念、本番模試45問・120分</span></div></a>
   </div>
+  <p class="note">スマホのホーム画面に追加すると、アプリのように開けます（iPhoneはSafariの共有ボタン→「ホーム画面に追加」、Androidはメニュー→「ホーム画面に追加」）。</p>
   <p class="note">学習記録は、ドリルごとにこの端末のブラウザに保存されます。受験先を切り替えても、それぞれの記録は消えません。</p>
 </main>
 <script>
@@ -48,5 +52,6 @@ for(const a of document.querySelectorAll('a.opt')){
   if(a.dataset.c===c){a.classList.add('last');a.querySelector('b').insertAdjacentHTML('beforeend','<em>前回</em>')}
   a.addEventListener('click',()=>{try{localStorage.setItem('drill-choice',a.dataset.c)}catch(e){}})}}
 </script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>
