@@ -18,3 +18,9 @@
 福岡県・北九州市の公立学校教員採用試験（第一次試験：教職教養・一般教養・保健体育）の対策版です。
 `kyosai/qt.js` が教職教養と保健体育の問題、一般教養はルートの `q.js`（公務員試験ドリルの問題）を共用しています。
 配信URL: https://hirokiabe85298-sudo.github.io/volley-app/kyosai/
+
+## 消防官ドリル（tfd/）
+
+東京消防庁 消防官Ⅲ類（高校卒業程度）の教養試験対策版です。
+`tfd/qf.js` に英文理解・空間概念・消防と防災の問題、そのほかはルートの `q.js` を共用しています。
+配信URL: https://hirokiabe85298-sudo.github.io/volley-app/tfd/
