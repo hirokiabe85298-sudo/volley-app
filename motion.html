@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="動作解析"><meta name="theme-color" content="#111a2b">
+<title>バレー動作解析</title>
+<meta name="claude:search" content="スパイクの踏み切り・スイングとセッターのセットアップを、動画から骨格を推定して角度や高さで調べるページ。動画を選んで解析すると、関節の角度、ジャンプの高さ、大事な瞬間の画像が出て、前の記録と比べられる。">
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--ink:#1b2230;--sub:#667085;--line:#e2e5ea;--pri:#1f5fd1;--acc:#f28c28;--good:#11804c;--bad:#c4372c;--dark:#111a2b}
+*{box-sizing:border-box;min-width:0}
+html,body{overscroll-behavior-y:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+button,select,input{font:inherit}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:9px 12px;min-height:44px;font-weight:600}
+.btn:active{background:#eef4ff}.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.acc{background:var(--acc);border-color:var(--acc);color:#111}
+.btn:disabled{opacity:.45}.btn.sm{min-height:36px;padding:5px 10px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 12px}
+.card h2{font-size:16px;margin:0 0 8px}
+.muted{color:var(--sub);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--dark);color:#fff;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right));display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}
+header .st{font-size:12px;color:#9fb1cc}
+#tabs{display:flex;background:var(--dark);padding:0 8px 8px;gap:6px}
+#tabs button{flex:1;border:0;border-radius:10px;padding:10px 4px;background:rgba(255,255,255,.1);color:#cfd8e6;font-weight:700;min-height:44px}
+#tabs button.on{background:var(--acc);color:#111}
+</style>
+<header><h1>バレー動作解析</h1><span class="st" id="mst">準備中…</span></header>
+<nav id="tabs"><button data-m="jump" class="on">スパイク 踏み切り</button><button data-m="swing">スパイク スイング</button><button data-m="set">セッター</button></nav>
+
+<style>
+#stage{position:relative;background:#000;margin:0;display:none}
+#stage video{display:block;width:100%;max-height:56vh;background:#000}
+#ov{position:absolute;left:0;top:0;pointer-events:none}
+#ctl{background:var(--dark);color:#fff;padding:8px 12px 10px}
+#ctl .row{justify-content:center}
+#ctl .btn{background:rgba(255,255,255,.12);border-color:transparent;color:#fff;min-width:48px}
+#ctl .btn.on{background:var(--acc);color:#111}
+#tl{width:100%;margin:6px 0 2px;accent-color:var(--acc);height:28px}
+#tinfo{font-size:12px;color:#9fb1cc;text-align:center;font-variant-numeric:tabular-nums}
+#live{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:12px;color:#dfe7f3;margin-top:4px;font-variant-numeric:tabular-nums}
+#live b{color:var(--acc);font-weight:700}
+</style>
+<div class="card" id="pick">
+ <h2>動画を選ぶ</h2>
+ <input type="file" id="file" accept="video/*" style="width:100%;font-size:16px">
+ <p class="muted" style="margin:8px 0 0">真横（セッターは真横か斜め前）から、全身が入るように撮った1人の動画がいちばん正確です。腕の振りは速いので、iPhoneの「スロー」で撮ると角度がきれいに取れます。動画は端末の中だけで処理され、どこにも送られません。</p>
+ <div class="row" style="margin-top:10px">
+  <label class="muted">利き手 <select id="hand" style="font-size:16px"><option value="R">右</option><option value="L">左</option></select></label>
+  <label class="muted">撮影 <select id="slow" style="font-size:16px"><option value="1">通常</option><option value="4">スロー（120fps）</option><option value="8">スロー（240fps）</option></select></label>
+  <label class="muted">選手 <input id="who" placeholder="名前" style="font-size:16px;width:7em;padding:4px 6px;border:1px solid var(--line);border-radius:8px"></label>
+ </div>
+</div>
+<div id="stage"><video id="v" playsinline muted preload="auto"></video><canvas id="ov"></canvas></div>
+<div id="ctl" style="display:none">
+ <input type="range" id="tl" min="0" max="1000" value="0">
+ <div id="tinfo">0.00 秒</div>
+ <div class="row" style="margin-top:6px">
+  <button class="btn" id="bPrev" aria-label="1コマ戻る">◀︎ コマ</button>
+  <button class="btn" id="bPlay" aria-label="再生">▶︎</button>
+  <button class="btn" id="bNext" aria-label="1コマ進む">コマ ▶︎</button>
+  <button class="btn" id="bRate">0.25倍</button>
+ </div>
+ <div class="row" style="margin-top:6px">
+  <button class="btn sm" id="bA">ここから</button><button class="btn sm" id="bB">ここまで</button>
+  <span id="ab" style="font-size:12px;color:#9fb1cc"></span>
+ </div>
+ <div id="live"></div>
+</div>
+
+<style>
+#anaCard .bar{height:8px;background:#e8ecf2;border-radius:6px;overflow:hidden;margin-top:8px;display:none}
+#anaCard .bar i{display:block;height:100%;width:0;background:var(--acc)}
+#keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}
+.kf{border:1px solid var(--line);border-radius:10px;padding:8px;background:#fafbfc}
+.kf b{display:block;font-size:14px}.kf .t{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.kf .row{margin-top:6px;gap:6px}
+#chart{width:100%;height:170px;display:block;margin-top:10px;touch-action:none}
+</style>
+<div class="card" id="anaCard" style="display:none">
+ <h2>解析</h2>
+ <div class="row"><button class="btn pri" id="bAna">骨格を解析する</button><button class="btn" id="bStop" style="display:none">中止</button><span class="muted" id="anaMsg"></span></div>
+ <div class="bar"><i id="prog"></i></div>
+ <div id="anaBody" style="display:none">
+  <p class="muted" style="margin:10px 0 0" id="kfHelp"></p>
+  <div id="keys"></div>
+  <canvas id="chart"></canvas>
+  <div class="muted" id="chartLeg"></div>
+ </div>
+</div>
+
+<style>
+#res .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.met{border-radius:10px;background:#f6f8fb;padding:10px}
+.met .n{font-size:12px;color:var(--sub)}.met .v{font-size:26px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}.met .v small{font-size:14px;font-weight:600;margin-left:2px}
+.met .d{font-size:12px;margin-top:2px}.met .d.up{color:var(--good)}.met .d.dn{color:var(--bad)}
+.met.warn .v{color:#9aa3b2}
+.tips{margin:10px 0 0;padding-left:1.2em;line-height:1.7}
+#snap{width:100%;border-radius:10px;margin-top:10px;display:none;background:#000}
+</style>
+<div class="card" id="res" style="display:none">
+ <h2 id="resT">結果</h2>
+ <div class="grid" id="mets"></div>
+ <ul class="tips" id="tips"></ul>
+ <img id="snap" alt="解析した場面">
+ <div class="row" style="margin-top:10px">
+  <button class="btn acc" id="bSave">記録に残す</button>
+  <button class="btn" id="bCopy">結果をコピー</button>
+  <label class="muted">比べる相手 <select id="cmp" style="font-size:16px;max-width:12em"><option value="">なし</option></select></label>
+ </div>
+ <p class="muted" style="margin:8px 0 0">角度は画面上の2次元の角度です。撮る向きが変わると数値も変わるので、比べるときは同じ場所・同じ向きで撮ったもの同士にしてください。</p>
+</div>
+
+<style>
+#hist .it{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+#hist .it:first-of-type{border-top:0}
+#hist img{width:84px;height:56px;object-fit:cover;border-radius:8px;background:#000;flex:none}
+#hist .tx{flex:1;font-size:13px;line-height:1.45}
+#cmpView{display:none}
+#cmpView .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#cmpView img{width:100%;border-radius:8px;background:#000}
+#cmpView table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;font-variant-numeric:tabular-nums}
+#cmpView td,#cmpView th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
+#cmpView td:first-child,#cmpView th:first-child{text-align:left}
+</style>
+<div class="card" id="cmpView"><h2>見比べる</h2><div class="two" id="cmpImgs"></div><table id="cmpTab"></table></div>
+<div class="card" id="hist"><h2>残した記録</h2><div id="histL" class="muted">まだありません。解析して「記録に残す」を押すと、ここに並びます（この端末のこのブラウザに保存されます）。</div></div>
+
+<style>
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1b2230;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;display:none;z-index:20;max-width:90vw}
+</style>
+<div id="toast"></div>
+
+<script type="module">
+{
+const $=id=>document.getElementById(id);
+const v=$('v'),ov=$('ov'),ctx=ov.getContext('2d');
+const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
+const L={nose:0,ls:11,rs:12,le:13,re:14,lw:15,rw:16,lh:23,rh:24,lk:25,rk:26,la:27,ra:28,lf:31,rf:32};
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32],[27,29],[28,30]];
+const FPS=30;
+let pose=null,url=null,mode='jump',frames=[],K={},A=null,B=null,stopF=false,busy=false,rate=.25,cur=null;
+const S={get(){try{return JSON.parse(localStorage.getItem('motion-v1')||'[]')}catch(e){return[]}},set(a){try{localStorage.setItem('motion-v1',JSON.stringify(a));return true}catch(e){return false}}};
+try{const p=JSON.parse(localStorage.getItem('motion-pref')||'{}');if(p.hand)$('hand').value=p.hand;if(p.slow)$('slow').value=p.slow;if(p.who)$('who').value=p.who}catch(e){}
+const savePref=()=>{try{localStorage.setItem('motion-pref',JSON.stringify({hand:$('hand').value,slow:$('slow').value,who:$('who').value}))}catch(e){}};
+['hand','slow','who'].forEach(id=>$(id).addEventListener('change',()=>{savePref();if(id==='hand'&&frames.length){frames.forEach(fr=>fr.f=feats(fr.lm));autoKeys();showAll();render()}else showRes()}));
+const toast=(m,ms)=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',ms||2600)};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- 骨格推定の読み込み ---------- */
+async function loadPose(){
+ try{
+  const vis=await import(MP+'/vision_bundle.mjs');
+  const fs=await vis.FilesetResolver.forVisionTasks(MP+'/wasm');
+  const mk=d=>vis.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'IMAGE',numPoses:1,minPoseDetectionConfidence:.4,minPosePresenceConfidence:.4});
+  try{pose=await mk('GPU')}catch(e){pose=await mk('CPU')}
+  $('mst').textContent='準備OK';
+  if(v.readyState>=2)detectNow();
+ }catch(e){$('mst').textContent='読み込み失敗';toast('骨格推定の部品を読み込めませんでした。電波の良い所で開き直してください',6000)}
+}
+loadPose();
+
+/* ---------- 角度などの計算 ---------- */
+const W=()=>v.videoWidth||1,H=()=>v.videoHeight||1;
+const P=(lm,i)=>({x:lm[i].x*W(),y:lm[i].y*H(),vis:lm[i].visibility==null?1:lm[i].visibility});
+const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,vis:Math.min(a.vis,b.vis)});
+function ang(a,b,c){const ux=a.x-b.x,uy=a.y-b.y,wx=c.x-b.x,wy=c.y-b.y;const d=Math.hypot(ux,uy)*Math.hypot(wx,wy);if(!d)return null;return Math.acos(Math.max(-1,Math.min(1,(ux*wx+uy*wy)/d)))*180/Math.PI}
+function feats(lm){
+ if(!lm)return null;
+ const g=k=>P(lm,L[k]);
+ const ls=g('ls'),rs=g('rs'),le=g('le'),re=g('re'),lw=g('lw'),rw=g('rw'),lh=g('lh'),rh=g('rh'),lk=g('lk'),rk=g('rk'),la=g('la'),ra=g('ra'),no=g('nose');
+ const sm=mid(ls,rs),hm=mid(lh,rh),torso=Math.hypot(sm.x-hm.x,sm.y-hm.y)||1;
+ const hand=$('hand').value,hs=hand==='R'?rs:ls,he=hand==='R'?re:le,hw=hand==='R'?rw:lw,hh=hand==='R'?rh:lh;
+ return{
+  kneeL:ang(lh,lk,la),kneeR:ang(rh,rk,ra),hipL:ang(ls,lh,lk),hipR:ang(rs,rh,rk),
+  elbL:ang(ls,le,lw),elbR:ang(rs,re,rw),
+  elbH:ang(hs,he,hw),shH:ang(hh,hs,he),
+  lean:Math.abs(Math.atan2(sm.x-hm.x,hm.y-sm.y)*180/Math.PI),
+  hipY:hm.y,ankY:Math.max(la.y,ra.y),torso,
+  wristH:(hs.y-hw.y)/torso,elbowAbove:(hs.y-he.y)/torso,
+  handsUp:(no.y-(lw.y+rw.y)/2)/torso,handsDiff:Math.abs(lw.y-rw.y)/torso,handsFwd:Math.abs((lw.x+rw.x)/2-no.x)/torso,
+  vis:{leg:Math.min(lk.vis,rk.vis,la.vis,ra.vis),arm:Math.min(hs.vis,he.vis,hw.vis),both:Math.min(le.vis,re.vis,lw.vis,rw.vis)}
+ }
+}
+
+/* ---------- 描画 ---------- */
+function fit(){
+ const r=v.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ ov.style.width=r.width+'px';ov.style.height=r.height+'px';ov.width=Math.round(r.width*dpr);ov.height=Math.round(r.height*dpr);
+}
+function box(){/* 動画が実際に映っている範囲（黒帯を除く） */
+ const cw=ov.width,ch=ov.height,s=Math.min(cw/W(),ch/H());return{s,ox:(cw-W()*s)/2,oy:(ch-H()*s)/2}
+}
+function drawPose(c,lm,b,hi){
+ c.lineCap='round';const lw=Math.max(2,3*b.s*Math.max(1,W()/1000));
+ const pt=i=>[b.ox+lm[i].x*W()*b.s,b.oy+lm[i].y*H()*b.s];
+ const hand=$('hand').value,hl=hand==='R'?[12,14,16,24]:[11,13,15,23];
+ BONES.forEach(([a,z])=>{if((lm[a].visibility??1)<.3||(lm[z].visibility??1)<.3)return;const A1=pt(a),Z=pt(z);c.strokeStyle=(hl.includes(a)&&hl.includes(z))||(mode!=='swing'&&a>=23&&z>=23)?'#f28c28':'rgba(255,255,255,.9)';c.lineWidth=lw+1;c.beginPath();c.moveTo(A1[0],A1[1]);c.lineTo(Z[0],Z[1]);c.stroke()});
+ [0,11,12,13,14,15,16,23,24,25,26,27,28].forEach(i=>{if((lm[i].visibility??1)<.3)return;const p=pt(i);c.fillStyle=i===0?'#7cc4ff':'#fff';c.beginPath();c.arc(p[0],p[1],lw*1.2,0,7);c.fill()});
+ if(hi){c.font=`700 ${Math.round(13*(window.devicePixelRatio||1))}px sans-serif`;hi.forEach(([i,txt])=>{if((lm[i].visibility??1)<.3||txt==null)return;const p=pt(i);const t=txt;c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.75)';c.strokeText(t,p[0]+8,p[1]-8);c.fillStyle='#ffd18a';c.fillText(t,p[0]+8,p[1]-8)})}
+}
+const f0=x=>x==null?'—':Math.round(x)+'°';
+function labels(lm){const f=feats(lm);if(!f)return[];const hand=$('hand').value;
+ if(mode==='jump')return[[25,f0(f.kneeL)],[26,f0(f.kneeR)],[hand==='R'?24:23,f0(hand==='R'?f.hipR:f.hipL)]];
+ if(mode==='swing')return[[hand==='R'?14:13,f0(f.elbH)],[hand==='R'?12:11,f0(f.shH)]];
+ return[[13,f0(f.elbL)],[14,f0(f.elbR)],[25,f0(f.kneeL)],[26,f0(f.kneeR)]];
+}
+function render(){
+ ctx.clearRect(0,0,ov.width,ov.height);
+ if(!cur)return;
+ drawPose(ctx,cur,box(),labels(cur));
+ const f=feats(cur);
+ const items=mode==='jump'?[['膝 左',f.kneeL],['膝 右',f.kneeR],['股関節',$('hand').value==='R'?f.hipR:f.hipL],['体の傾き',f.lean]]:mode==='swing'?[['肘',f.elbH],['肩（腕の上がり）',f.shH],['体の傾き',f.lean]]:[['肘 左',f.elbL],['肘 右',f.elbR],['膝 左',f.kneeL],['膝 右',f.kneeR]];
+ $('live').innerHTML=items.map(([n,x])=>`<span>${n} <b>${f0(x)}</b></span>`).join('');
+}
+function nearest(t){if(!frames.length)return null;let b=null,d=1e9;for(const fr of frames){const e=Math.abs(fr.t-t);if(e<d){d=e;b=fr}}return d<=1.5/FPS?b:null}
+function detectNow(){
+ const fr=nearest(v.currentTime);
+ if(fr){cur=fr.lm;render();return}
+ if(!pose||v.readyState<2)return;
+ try{const r=pose.detect(v);cur=r.landmarks&&r.landmarks[0]||null}catch(e){cur=null}
+ render();
+}
+
+/* ---------- 動画の読み込みと操作 ---------- */
+$('file').addEventListener('change',e=>{
+ const f=e.target.files[0];if(!f)return;
+ if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
+ frames=[];K={};A=null;B=null;cur=null;$('anaBody').style.display='none';$('res').style.display='none';$('anaMsg').textContent='';
+ v.src=url;v.load();$('stage').style.display='block';$('ctl').style.display='block';$('anaCard').style.display='block';
+});
+v.addEventListener('loadedmetadata',()=>{fit();showT();showAB();try{v.currentTime=0.001}catch(e){}});
+v.addEventListener('error',()=>toast('この動画を読み込めませんでした。iPhoneの「設定 → カメラ → フォーマット → 互換性優先」で撮った動画か、短く切った動画で試してください',7000));
+v.addEventListener('seeked',()=>{if(!busy)detectNow();showT()});
+v.addEventListener('loadeddata',()=>{fit();detectNow()});
+v.addEventListener('pause',()=>{$('bPlay').textContent='▶︎';detectNow()});
+v.addEventListener('play',()=>{$('bPlay').textContent='❚❚';loop()});
+v.addEventListener('ended',()=>{if(A!=null){v.currentTime=A}});
+window.addEventListener('resize',()=>{fit();render()});
+function loop(){if(v.paused||busy)return;showT();const fr=nearest(v.currentTime);if(fr){cur=fr.lm;render()}else detectNow();if(B!=null&&v.currentTime>=B){v.pause();v.currentTime=A??0}
+ if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(loop);else requestAnimationFrame(loop)}
+function showT(){const d=v.duration||0;$('tl').value=d?Math.round(v.currentTime/d*1000):0;const sl=+$('slow').value;$('tinfo').textContent=v.currentTime.toFixed(2)+' 秒'+(sl>1?`（実際の時間 ${(v.currentTime/sl).toFixed(3)} 秒）`:'')+' / '+(d?d.toFixed(2):'—')+' 秒'}
+function showAB(){$('ab').textContent=(A!=null||B!=null)?`解析範囲 ${(A??0).toFixed(2)}〜${(B??v.duration??0).toFixed(2)} 秒`:'範囲を決めないと動画全体（最大12秒）を解析します'}
+$('tl').addEventListener('input',e=>{if(!v.duration)return;v.pause();v.currentTime=v.duration*e.target.value/1000});
+$('bPlay').addEventListener('click',()=>{if(v.paused){v.playbackRate=rate;const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()});
+const step=d=>{v.pause();v.currentTime=Math.max(0,Math.min((v.duration||0)-.001,v.currentTime+d/FPS))};
+$('bPrev').addEventListener('click',()=>step(-1));$('bNext').addEventListener('click',()=>step(1));
+$('bRate').addEventListener('click',()=>{const r=[.25,.5,1];rate=r[(r.indexOf(rate)+1)%r.length];$('bRate').textContent=rate+'倍';v.playbackRate=rate});
+$('bA').addEventListener('click',()=>{A=v.currentTime;if(B!=null&&B<=A)B=null;showAB()});
+$('bB').addEventListener('click',()=>{B=v.currentTime;if(A!=null&&A>=B)A=null;showAB()});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}else if(e.key==='ArrowRight'){e.preventDefault();step(1)}else if(e.key===' '){e.preventDefault();$('bPlay').click()}});
+
+/* ---------- コマごとに骨格を解析 ---------- */
+function seek(t){return new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;v.removeEventListener('seeked',on);res()};
+ const on=()=>{if(v.requestVideoFrameCallback){v.requestVideoFrameCallback(()=>fin());setTimeout(fin,180)}else setTimeout(fin,30)};
+ v.addEventListener('seeked',on);v.currentTime=t;setTimeout(fin,2500)})}
+$('bAna').addEventListener('click',async()=>{
+ if(!pose){toast('骨格推定の準備ができるまで、少し待ってください');return}
+ if(!v.duration){toast('先に動画を選んでください');return}
+ const a=A??0,b=Math.min(B??v.duration,a+12);
+ if(B==null&&v.duration>12)toast('12秒より長いので、最初の12秒を解析します。「ここから」「ここまで」で範囲を決められます',5000);
+ v.pause();busy=true;stopF=false;frames=[];$('bAna').disabled=true;$('bStop').style.display='';$('prog').style.width='0';document.querySelector('#anaCard .bar').style.display='block';
+ const n=Math.max(2,Math.floor((b-a)*FPS)+1),t0=performance.now();
+ for(let i=0;i<n&&!stopF;i++){
+  const t=a+i/FPS;await seek(Math.min(t,v.duration-.001));
+  let lm=null;try{const r=pose.detect(v);lm=r.landmarks&&r.landmarks[0]||null}catch(e){}
+  if(lm){frames.push({t:v.currentTime,lm});cur=lm;render()}
+  $('prog').style.width=Math.round((i+1)/n*100)+'%';
+  const el=(performance.now()-t0)/1000,rest=Math.round(el/(i+1)*(n-i-1));
+  $('anaMsg').textContent=`${i+1} / ${n} コマ（残り約${rest}秒）`;
+ }
+ busy=false;$('bAna').disabled=false;$('bStop').style.display='none';document.querySelector('#anaCard .bar').style.display='none';
+ if(frames.length<5){$('anaMsg').textContent='体をうまく見つけられませんでした。全身が大きく映る動画で試してください';return}
+ $('anaMsg').textContent=`${frames.length}コマ解析しました`+(stopF?'（途中で中止）':'');
+ frames.forEach(fr=>fr.f=feats(fr.lm));autoKeys();$('anaBody').style.display='block';showAll();
+ const k=keyList()[0];if(k&&K[k.id]!=null)v.currentTime=K[k.id];
+});
+$('bStop').addEventListener('click',()=>{stopF=true});
+
+/* ---------- 大事な瞬間（自動で見つけて、手で直せる） ---------- */
+const KEYS={
+ jump:[{id:'deep',n:'いちばん沈んだ所',h:'膝がいちばん曲がった瞬間'},{id:'to',n:'踏み切り',h:'足が床を離れた瞬間'},{id:'top',n:'最高点',h:'腰がいちばん高い瞬間'},{id:'land',n:'着地',h:'足が床に着いた瞬間'}],
+ swing:[{id:'back',n:'テイクバック',h:'打つ腕の肘がいちばん曲がった瞬間'},{id:'hit',n:'ミート',h:'ボールを打った瞬間'}],
+ set:[{id:'ready',n:'セットアップ',h:'ボールを迎える構えができた瞬間'},{id:'rel',n:'リリース',h:'ボールを送り出し、腕が伸びきった瞬間'}]
+};
+const keyList=()=>KEYS[mode];
+const sm3=(arr,i,k)=>{let s=0,c=0;for(let j=i-1;j<=i+1;j++){if(arr[j]&&arr[j].f[k]!=null){s+=arr[j].f[k];c++}}return c?s/c:null};
+function autoKeys(){
+ const F=frames,N=F.length,by=(k,cmp,lo=0,hi=N-1)=>{let bi=-1,bv=null;for(let i=Math.max(0,lo);i<=Math.min(N-1,hi);i++){const x=sm3(F,i,k);if(x==null)continue;if(bv==null||cmp(x,bv)){bv=x;bi=i}}return bi};
+ const iTop=by('hipY',(a,b)=>a<b);
+ const kn=i=>{const f=F[i].f;return f.kneeL!=null&&f.kneeR!=null?Math.min(f.kneeL,f.kneeR):(f.kneeL??f.kneeR)};
+ F.forEach((fr,i)=>fr.f.knee=kn(i));
+ const iDeep=by('knee',(a,b)=>a<b,0,iTop);
+ /* 床の高さ＝沈み込み付近の足首の位置 */
+ const torso=F[Math.max(0,iDeep)].f.torso,gY=F[Math.max(0,iDeep)].f.ankY,th=torso*.12;
+ let iTo=iDeep;for(let i=Math.max(0,iDeep);i<iTop;i++){if(F[i].f.ankY>gY-th)iTo=i}
+ let iLand=-1;for(let i=iTop+1;i<N;i++){if(F[i].f.ankY>gY-th){iLand=i;break}}
+ const iHit=by('wristH',(a,b)=>a>b,Math.max(0,iTop-Math.round(FPS*.5)),iTop+Math.round(FPS*.5));
+ const iBack=by('elbH',(a,b)=>a<b,Math.max(0,iTop-Math.round(FPS*.8)),iHit>0?iHit:iTop);
+ /* セッター：両手が頭の上にあり、肘がいちばん曲がった所＝構え／その後いちばん伸びた所＝リリース */
+ let up=F.map((fr,i)=>fr.f.handsUp>-.05?i:-1).filter(i=>i>=0);if(up.length<3)up=F.map((fr,i)=>i);
+ const eb=i=>{const f=F[i].f;return f.elbL!=null&&f.elbR!=null?(f.elbL+f.elbR)/2:null};
+ let iReady=-1,iRel=-1,bv=null;up.forEach(i=>{const x=eb(i);if(x!=null&&(bv==null||x<bv)){bv=x;iReady=i}});
+ bv=null;up.forEach(i=>{if(i<=iReady)return;const x=eb(i);if(x!=null&&(bv==null||x>bv)){bv=x;iRel=i}});
+ const T=i=>i>=0&&F[i]?F[i].t:null;
+ K={deep:T(iDeep),to:T(iTo),top:T(iTop),land:T(iLand),back:T(iBack),hit:T(iHit),ready:T(iReady),rel:T(iRel)};
+}
+function frAt(t){if(t==null)return null;let b=null,d=1e9;frames.forEach(fr=>{const e=Math.abs(fr.t-t);if(e<d){d=e;b=fr}});return b}
+function showKeys(){
+ $('kfHelp').textContent='自動で見つけた瞬間です。ずれていたら、動画をその瞬間に合わせて「今のコマにする」を押してください。';
+ $('keys').innerHTML=keyList().map(k=>`<div class="kf"><b>${k.n}</b><div class="t">${K[k.id]==null?'見つかりません':K[k.id].toFixed(2)+' 秒'}</div><div class="muted" style="font-size:12px">${k.h}</div><div class="row"><button class="btn sm" data-go="${k.id}"${K[k.id]==null?' disabled':''}>見る</button><button class="btn sm" data-set="${k.id}">今のコマにする</button></div></div>`).join('');
+}
+$('keys').addEventListener('click',e=>{const g=e.target.closest('[data-go]'),s=e.target.closest('[data-set]');
+ if(g){v.pause();v.currentTime=K[g.dataset.go]}
+ if(s){if(!frames.length)return;const fr=frAt(v.currentTime);K[s.dataset.set]=fr?fr.t:v.currentTime;showAll();toast('この瞬間に合わせました')}});
+
+/* ---------- グラフ ---------- */
+const CH={jump:[['knee','膝の角度（曲がりの深い方）','#f28c28'],['hipY','腰の高さ','#1f5fd1']],swing:[['elbH','打つ腕の肘の角度','#f28c28'],['wristH','打つ手の高さ','#1f5fd1']],set:[['elbL','左肘','#f28c28'],['elbR','右肘','#1f5fd1']]};
+function drawChart(){
+ if(busy||!frames.length||!frames[0].f)return;
+ const c=$('chart'),dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
+ if(frames.length<2)return;const t0=frames[0].t,t1=frames[frames.length-1].t,X=t=>8+(w-16)*(t-t0)/((t1-t0)||1);
+ g.fillStyle='#f6f8fb';g.fillRect(0,0,w,h);
+ keyList().forEach((k,ki)=>{if(K[k.id]==null)return;const x=X(K[k.id]);g.strokeStyle='rgba(27,34,48,.25)';g.setLineDash([4,4]);g.beginPath();g.moveTo(x,4);g.lineTo(x,h-4);g.stroke();g.setLineDash([]);g.fillStyle='#667085';g.font='11px sans-serif';g.fillText(k.n,Math.min(x+3,w-90),14+ki*13)});
+ CH[mode].forEach(([k,,col])=>{const vals=frames.map(fr=>k==='hipY'?-fr.f.hipY:fr.f[k]).filter(x=>x!=null);if(vals.length<2)return;let lo=Math.min(...vals),hi=Math.max(...vals);if(hi-lo<1e-6)hi=lo+1;
+  g.strokeStyle=col;g.lineWidth=2.5;g.beginPath();let st=false;frames.forEach(fr=>{let y=k==='hipY'?-fr.f.hipY:fr.f[k];if(y==null){st=false;return}y=h-14-(h-34)*(y-lo)/(hi-lo);const x=X(fr.t);st?g.lineTo(x,y):g.moveTo(x,y);st=true});g.stroke()});
+ const x=X(v.currentTime);if(x>=0&&x<=w){g.strokeStyle='#c4372c';g.lineWidth=2;g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}
+ $('chartLeg').innerHTML=CH[mode].map(([,n,col])=>`<span style="color:${col};font-weight:700">━</span> ${n}`).join('　')+'　<span style="color:#c4372c">｜</span>今の位置（グラフを押すとその場面へ）';
+}
+const chartSeek=e=>{if(frames.length<2)return;const r=$('chart').getBoundingClientRect(),t0=frames[0].t,t1=frames[frames.length-1].t;v.pause();v.currentTime=t0+(t1-t0)*Math.max(0,Math.min(1,(e.clientX-r.left-8)/(r.width-16)))};
+$('chart').addEventListener('pointerdown',e=>{chartSeek(e);$('chart').setPointerCapture(e.pointerId)});
+$('chart').addEventListener('pointermove',e=>{if(e.buttons)chartSeek(e)});
+v.addEventListener('seeked',()=>{if(!busy&&frames.length)drawChart()});
+
+/* ---------- 結果 ---------- */
+const r1=x=>x==null?null:Math.round(x);
+function metrics(){
+ const at=id=>{const fr=frAt(K[id]);return fr&&fr.f};const sl=+$('slow').value,M=[],tips=[];let snapT=null;
+ if(mode==='jump'){
+  const d=at('deep'),to=at('to');snapT=K.deep;
+  if(d){M.push({k:'kneeDeep',n:'沈み込みの膝の角度',v:r1(Math.min(d.kneeL??999,d.kneeR??999)===999?null:Math.min(d.kneeL??999,d.kneeR??999)),u:'°',low:d.vis.leg<.5});M.push({k:'hipDeep',n:'沈み込みの股関節の角度',v:r1($('hand').value==='R'?d.hipR:d.hipL),u:'°'});M.push({k:'leanDeep',n:'沈み込みの上体の傾き',v:r1(d.lean),u:'°'});M.push({k:'kneeLR',n:'左右の膝の角度の差',v:r1(d.kneeL!=null&&d.kneeR!=null?Math.abs(d.kneeL-d.kneeR):null),u:'°'})}
+  if(to)M.push({k:'kneeTo',n:'踏み切りの膝の角度（伸び）',v:r1(Math.max(to.kneeL??0,to.kneeR??0)||null),u:'°'});
+  if(K.to!=null&&K.land!=null&&K.land>K.to){const ft=(K.land-K.to)/sl,hcm=9.8*ft*ft/8*100;M.push({k:'jumpH',n:'ジャンプの高さ（滞空時間から）',v:r1(hcm),u:'cm',note:`滞空 ${ft.toFixed(2)} 秒`})}
+  else tips.push('「踏み切り」と「着地」がそろうと、滞空時間からジャンプの高さを出せます。');
+  if(K.deep!=null&&K.to!=null&&K.to>K.deep)M.push({k:'push',n:'沈み込み→踏み切りの時間',v:Math.round((K.to-K.deep)/sl*1000),u:'ミリ秒'});
+  tips.push('沈み込みの膝の角度は、小さいほど深く曲げています。深すぎると切り返しが遅くなり、浅すぎると力をためられません。下の「時間」と合わせて見てください。');
+  tips.push('ジャンプの高さは滞空時間から計算した目安です。'+(sl>1?'':'スローで撮ると精度が上がります（「撮影」をスローに合わせてください）。'));
+ }else if(mode==='swing'){
+  const b=at('back'),h=at('hit');snapT=K.hit;
+  if(b){M.push({k:'elbBack',n:'テイクバックの肘の角度',v:r1(b.elbH),u:'°',low:b.vis.arm<.5});M.push({k:'elbAboveBack',n:'テイクバックの肘の高さ（肩より上）',v:Math.round(b.elbowAbove*100),u:'%',note:'胴の長さに対して'})}
+  if(h){M.push({k:'elbHit',n:'ミートの肘の角度',v:r1(h.elbH),u:'°',low:h.vis.arm<.5});M.push({k:'shHit',n:'ミートの腕の上がり（体と上腕の角度）',v:r1(h.shH),u:'°'});M.push({k:'reach',n:'ミートの手の高さ（肩より上）',v:Math.round(h.wristH*100),u:'%',note:'胴の長さに対して'});M.push({k:'leanHit',n:'ミートの上体の傾き',v:r1(h.lean),u:'°'})}
+  if(K.back!=null&&K.hit!=null&&K.hit>K.back)M.push({k:'swingT',n:'テイクバック→ミートの時間',v:Math.round((K.hit-K.back)/sl*1000),u:'ミリ秒'});
+  tips.push('ミートの肘の角度が180°に近いほど、腕が伸びた高い打点で打てています。');
+  tips.push('テイクバックで肘が肩より上（％がプラス）にあると、高い位置から振り出せています。');
+ }else{
+  const r=at('ready'),l=at('rel');snapT=K.ready;
+  if(r){M.push({k:'elbLReady',n:'構えの左肘の角度',v:r1(r.elbL),u:'°',low:r.vis.both<.5});M.push({k:'elbRReady',n:'構えの右肘の角度',v:r1(r.elbR),u:'°'});M.push({k:'elbDiff',n:'左右の肘の角度の差',v:r1(r.elbL!=null&&r.elbR!=null?Math.abs(r.elbL-r.elbR):null),u:'°'});
+   M.push({k:'handsUp',n:'手の位置（顔より上）',v:Math.round(r.handsUp*100),u:'%',note:'胴の長さに対して'});M.push({k:'handsDiff',n:'左右の手の高さの差',v:Math.round(r.handsDiff*100),u:'%'});M.push({k:'kneeReady',n:'構えの膝の角度',v:r1(r.kneeL!=null&&r.kneeR!=null?(r.kneeL+r.kneeR)/2:r.kneeL??r.kneeR),u:'°'})}
+  if(l)M.push({k:'elbRel',n:'リリースの肘の角度（伸び）',v:r1(l.elbL!=null&&l.elbR!=null?(l.elbL+l.elbR)/2:null),u:'°'});
+  if(K.ready!=null&&K.rel!=null&&K.rel>K.ready)M.push({k:'setT',n:'構え→リリースの時間',v:Math.round((K.rel-K.ready)/sl*1000),u:'ミリ秒'});
+  tips.push('左右の肘・手の高さの差が小さいほど、ボールを両手で均等に押せています。差が大きいとトスが左右にぶれやすくなります。');
+  tips.push('手の位置は、額の前・少し上でボールを迎えられているかの目安です。マイナスなら顔より下で触っています。');
+ }
+ return{M:M.filter(m=>m.v!=null&&!Number.isNaN(m.v)),tips,snapT};
+}
+function snapshot(t){
+ const fr=frAt(t);if(!fr)return Promise.resolve(null);
+ return seek(fr.t).then(()=>{const c=document.createElement('canvas'),w=480,h=Math.round(480*H()/W());c.width=w;c.height=h;const g=c.getContext('2d');try{g.drawImage(v,0,0,w,h)}catch(e){}drawPose(g,fr.lm,{s:w/W(),ox:0,oy:0},null);try{return c.toDataURL('image/jpeg',.72)}catch(e){return null}})
+}
+let lastRes=null;
+async function showRes(){
+ if(!frames.length||busy){return}
+ const {M,tips,snapT}=metrics();const cmp=S.get().find(x=>x.id===$('cmp').value);
+ $('res').style.display='block';$('resT').textContent={jump:'スパイク 踏み切りの結果',swing:'スパイク スイングの結果',set:'セッター セットアップの結果'}[mode];
+ $('mets').innerHTML=M.map(m=>{let d='';if(cmp&&cmp.mode===mode){const o=(cmp.M||[]).find(x=>x.k===m.k);if(o&&o.v!=null){const df=m.v-o.v;d=`<div class="d">${esc(cmp.who||'比較')}：${o.v}${m.u}（${df>0?'+':''}${df}）</div>`}}
+  return`<div class="met${m.low?' warn':''}"><div class="n">${m.n}</div><div class="v">${m.v}<small>${m.u}</small></div>${m.note?`<div class="d" style="color:var(--sub)">${m.note}</div>`:''}${m.low?'<div class="d dn">体の一部が見えにくく、ずれている可能性あり</div>':''}${d}</div>`}).join('')||'<p class="muted">数値を出せる場面が見つかりませんでした。上の「今のコマにする」で瞬間を決めてください。</p>';
+ $('tips').innerHTML=tips.map(t=>`<li class="muted">${t}</li>`).join('');
+ const keep=v.currentTime;const img=snapT!=null?await snapshot(snapT):null;await seek(keep);
+ if(img){$('snap').src=img;$('snap').style.display='block'}else $('snap').style.display='none';
+ lastRes={mode,M,img};
+ if(cmp&&cmp.mode===mode)showCmp(cmp);else $('cmpView').style.display='none';
+}
+function showAll(){showKeys();drawChart();showRes()}
+
+/* ---------- 記録・比較 ---------- */
+function fillCmp(){const a=S.get(),cv=$('cmp').value;$('cmp').innerHTML='<option value="">なし</option>'+a.filter(x=>x.mode===mode).map(x=>`<option value="${esc(x.id)}">${esc((x.who||'名前なし')+' '+x.date)}</option>`).join('');if(a.some(x=>x.id===cv&&x.mode===mode))$('cmp').value=cv}
+function showHist(){const a=S.get();fillCmp();
+ $('histL').innerHTML=a.length?a.slice().reverse().map(x=>`<div class="it">${x.img?`<img src="${x.img}" alt="">`:'<div style="width:84px"></div>'}<div class="tx"><b>${esc(x.who||'名前なし')}</b>　${{jump:'踏み切り',swing:'スイング',set:'セッター'}[x.mode]}<br><span class="muted">${esc(x.date)}　${(x.M||[]).slice(0,2).map(m=>esc(m.n.replace(/（.*?）/,''))+' '+m.v+m.u).join('／')}</span></div><button class="btn sm" data-del="${esc(x.id)}">消す</button></div>`).join(''):'まだありません。解析して「記録に残す」を押すと、ここに並びます（この端末のこのブラウザに保存されます）。'}
+$('histL').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='本当に消す';setTimeout(()=>{b.dataset.c='';b.textContent='消す'},3000);return}S.set(S.get().filter(x=>x.id!==b.dataset.del));showHist();showRes()});
+$('bSave').addEventListener('click',()=>{if(!lastRes||!lastRes.M.length){toast('残せる数値がありません');return}const d=new Date(),ds=`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+ const a=S.get();a.push({id:'m'+Date.now(),who:$('who').value.trim(),mode:lastRes.mode,date:ds,M:lastRes.M,img:lastRes.img});
+ while(a.length>60)a.shift();if(!S.set(a)){a.forEach(x=>{if(x!==a[a.length-1])x.img=null});if(!S.set(a)){toast('保存できませんでした（容量がいっぱいです）');return}}showHist();toast('記録に残しました。「比べる相手」で選ぶと、次の動画と比べられます')});
+$('bCopy').addEventListener('click',()=>{if(!lastRes)return;const t=`【${$('resT').textContent}】${$('who').value?'　'+$('who').value:''}\n`+lastRes.M.map(m=>`・${m.n}：${m.v}${m.u}`).join('\n');
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('コピーしました'),()=>toast('コピーできませんでした'));else toast('この端末ではコピーできません')});
+$('cmp').addEventListener('change',()=>showRes());
+function showCmp(c){$('cmpView').style.display='block';
+ $('cmpImgs').innerHTML=`<div><div class="muted">今回</div>${lastRes.img?`<img src="${lastRes.img}" alt="今回">`:''}</div><div><div class="muted">${esc(c.who||'比較')}（${esc(c.date)}）</div>${c.img?`<img src="${c.img}" alt="比較">`:''}</div>`;
+ $('cmpTab').innerHTML='<tr><th>項目</th><th>今回</th><th>比較</th><th>差</th></tr>'+lastRes.M.map(m=>{const o=(c.M||[]).find(x=>x.k===m.k);return`<tr><td>${m.n}</td><td>${m.v}${m.u}</td><td>${o?o.v+m.u:'—'}</td><td>${o?(m.v-o.v>0?'+':'')+(m.v-o.v):'—'}</td></tr>`}).join('')}
+
+/* ---------- モード切り替え ---------- */
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;[...$('tabs').children].forEach(x=>x.classList.toggle('on',x===b));fillCmp();render();if(frames.length){showAll();const k=keyList()[0];if(K[k.id]!=null){v.pause();v.currentTime=K[k.id]}}});
+showHist();
+}
+</script>
+</body></html>
