@@ -4,7 +4,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="動作解析"><meta name="theme-color" content="#111a2b">
 <title>バレー動作解析</title>
-<meta name="claude:search" content="スパイクの踏み切り・スイングとセッターのセットアップを、動画から骨格を推定して角度や高さで調べるページ。動画を選んで解析すると、関節の角度、ジャンプの高さ、大事な瞬間の画像が出て、前の記録と比べられる。">
+<meta name="claude:search" content="スパイクの踏み切り・スイングとセッターのセットアップを、動画や写真から骨格を推定して角度や高さで調べるページ。解析すると関節の角度、ジャンプの高さ、大事な瞬間の画像が出る。お手本を登録して、骨格を重ねて差を見比べられる。">
 <style>
 :root{--bg:#f3f4f6;--card:#fff;--ink:#1b2230;--sub:#667085;--line:#e2e5ea;--pri:#1f5fd1;--acc:#f28c28;--good:#11804c;--bad:#c4372c;--dark:#111a2b}
 *{box-sizing:border-box;min-width:0}
@@ -36,6 +36,7 @@ header .st{font-size:12px;color:#9fb1cc}
 #stage{position:relative;background:#000;margin:0;display:none}
 #stage video{display:block;width:100%;max-height:56vh;background:#000}
 #ov{position:absolute;left:0;top:0;pointer-events:none}
+#stage img{display:block;width:100%;max-height:56vh;object-fit:contain;background:#000}
 #ctl{background:var(--dark);color:#fff;padding:8px 12px 10px}
 #ctl .row{justify-content:center}
 #ctl .btn{background:rgba(255,255,255,.12);border-color:transparent;color:#fff;min-width:48px}
@@ -46,16 +47,16 @@ header .st{font-size:12px;color:#9fb1cc}
 #live b{color:var(--acc);font-weight:700}
 </style>
 <div class="card" id="pick">
- <h2>動画を選ぶ</h2>
- <input type="file" id="file" accept="video/*" style="width:100%;font-size:16px">
- <p class="muted" style="margin:8px 0 0">真横（セッターは真横か斜め前）から、全身が入るように撮った1人の動画がいちばん正確です。腕の振りは速いので、iPhoneの「スロー」で撮ると角度がきれいに取れます。動画は端末の中だけで処理され、どこにも送られません。</p>
+ <h2>動画・写真を選ぶ</h2>
+ <input type="file" id="file" accept="video/*,image/*" style="width:100%;font-size:16px">
+ <p class="muted" style="margin:8px 0 0">真横（セッターは真横か斜め前）から、全身が入るように撮った1人の動画がいちばん正確です。腕の振りは速いので、iPhoneの「スロー」で撮ると角度がきれいに取れます。動画は端末の中だけで処理され、どこにも送られません。写真1枚でも解析できます（お手本の登録に便利です）。</p>
  <div class="row" style="margin-top:10px">
   <label class="muted">利き手 <select id="hand" style="font-size:16px"><option value="R">右</option><option value="L">左</option></select></label>
   <label class="muted">撮影 <select id="slow" style="font-size:16px"><option value="1">通常</option><option value="4">スロー（120fps）</option><option value="8">スロー（240fps）</option></select></label>
   <label class="muted">選手 <input id="who" placeholder="名前" style="font-size:16px;width:7em;padding:4px 6px;border:1px solid var(--line);border-radius:8px"></label>
  </div>
 </div>
-<div id="stage"><video id="v" playsinline muted preload="auto"></video><canvas id="ov"></canvas></div>
+<div id="stage"><video id="v" playsinline muted preload="auto"></video><img id="pic" alt="選んだ写真" style="display:none"><canvas id="ov"></canvas></div>
 <div id="ctl" style="display:none">
  <input type="range" id="tl" min="0" max="1000" value="0">
  <div id="tinfo">0.00 秒</div>
@@ -84,6 +85,7 @@ header .st{font-size:12px;color:#9fb1cc}
 <div class="card" id="anaCard" style="display:none">
  <h2>解析</h2>
  <div class="row"><button class="btn pri" id="bAna">骨格を解析する</button><button class="btn" id="bStop" style="display:none">中止</button><span class="muted" id="anaMsg"></span></div>
+ <div class="row" id="imgKeyRow" style="display:none;margin-top:10px"><label class="muted">この写真はどの瞬間？ <select id="imgKey" style="font-size:16px"></select></label></div>
  <div class="bar"><i id="prog"></i></div>
  <div id="anaBody" style="display:none">
   <p class="muted" style="margin:10px 0 0" id="kfHelp"></p>
@@ -109,6 +111,7 @@ header .st{font-size:12px;color:#9fb1cc}
  <img id="snap" alt="解析した場面">
  <div class="row" style="margin-top:10px">
   <button class="btn acc" id="bSave">記録に残す</button>
+  <button class="btn" id="bModel">★ お手本として残す</button>
   <button class="btn" id="bCopy">結果をコピー</button>
   <label class="muted">比べる相手 <select id="cmp" style="font-size:16px;max-width:12em"><option value="">なし</option></select></label>
  </div>
@@ -127,7 +130,20 @@ header .st{font-size:12px;color:#9fb1cc}
 #cmpView td,#cmpView th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
 #cmpView td:first-child,#cmpView th:first-child{text-align:left}
 </style>
-<div class="card" id="cmpView"><h2>見比べる</h2><div class="two" id="cmpImgs"></div><table id="cmpTab"></table></div>
+<style>
+#cmpKeys{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#cmpKeys button.on{background:var(--acc);border-color:var(--acc);color:#111}
+#ovl{width:100%;height:340px;display:block;background:#111a2b;border-radius:10px}
+#cmpLeg{font-size:13px;margin:6px 0 8px}
+#cmpSum{margin:8px 0 0;padding-left:1.2em;line-height:1.7}
+</style>
+<div class="card" id="cmpView"><h2>お手本と見比べる</h2>
+ <div id="cmpKeys"></div>
+ <canvas id="ovl"></canvas>
+ <div id="cmpLeg"><span style="color:#f28c28;font-weight:800">━</span> 今回　<span style="color:#7cc4ff;font-weight:800">━</span> <span id="cmpName">お手本</span>　<span class="muted">腰の位置と胴の長さをそろえて重ねています</span></div>
+ <ul id="cmpSum"></ul>
+ <div class="two" id="cmpImgs"></div><table id="cmpTab"></table></div>
+<div class="card" id="mhelp"><h2>お手本の用意のしかた</h2><p class="muted" style="margin:0;line-height:1.7">・上手な先輩・卒業生・コーチの見本を、部員と<b>同じ場所・同じ向き</b>で撮って解析し、「★ お手本として残す」を押します。いちばん正確に比べられます。<br>・写真1枚（ミートの瞬間など）でも登録できます。撮る向きは部員の動画とそろえてください。<br>・テレビ中継やネットの動画・写真は、撮った人や放送局に権利があります。お手本として使うのは、自分たちで撮ったものか、使ってよいと許可をもらったものにしてください。</p></div>
 <div class="card" id="hist"><h2>残した記録</h2><div id="histL" class="muted">まだありません。解析して「記録に残す」を押すと、ここに並びます（この端末のこのブラウザに保存されます）。</div></div>
 
 <style>
@@ -138,7 +154,7 @@ header .st{font-size:12px;color:#9fb1cc}
 <script type="module">
 {
 const $=id=>document.getElementById(id);
-const v=$('v'),ov=$('ov'),ctx=ov.getContext('2d');
+const v=$('v'),pic=$('pic'),ov=$('ov'),ctx=ov.getContext('2d');let isImg=false;const SRC=()=>isImg?pic:v;
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
 const L={nose:0,ls:11,rs:12,le:13,re:14,lw:15,rw:16,lh:23,rh:24,lk:25,rk:26,la:27,ra:28,lf:31,rf:32};
@@ -166,7 +182,7 @@ async function loadPose(){
 loadPose();
 
 /* ---------- 角度などの計算 ---------- */
-const W=()=>v.videoWidth||1,H=()=>v.videoHeight||1;
+const W=()=>(isImg?pic.naturalWidth:v.videoWidth)||1,H=()=>(isImg?pic.naturalHeight:v.videoHeight)||1;
 const P=(lm,i)=>({x:lm[i].x*W(),y:lm[i].y*H(),vis:lm[i].visibility==null?1:lm[i].visibility});
 const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,vis:Math.min(a.vis,b.vis)});
 function ang(a,b,c){const ux=a.x-b.x,uy=a.y-b.y,wx=c.x-b.x,wy=c.y-b.y;const d=Math.hypot(ux,uy)*Math.hypot(wx,wy);if(!d)return null;return Math.acos(Math.max(-1,Math.min(1,(ux*wx+uy*wy)/d)))*180/Math.PI}
@@ -190,7 +206,7 @@ function feats(lm){
 
 /* ---------- 描画 ---------- */
 function fit(){
- const r=v.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ const r=SRC().getBoundingClientRect(),dpr=window.devicePixelRatio||1;
  ov.style.width=r.width+'px';ov.style.height=r.height+'px';ov.width=Math.round(r.width*dpr);ov.height=Math.round(r.height*dpr);
 }
 function box(){/* 動画が実際に映っている範囲（黒帯を除く） */
@@ -220,6 +236,7 @@ function render(){
 }
 function nearest(t){if(!frames.length)return null;let b=null,d=1e9;for(const fr of frames){const e=Math.abs(fr.t-t);if(e<d){d=e;b=fr}}return d<=1.5/FPS?b:null}
 function detectNow(){
+ if(isImg){if(frames.length){cur=frames[0].lm;render();return}if(!pose||!pic.naturalWidth)return;try{const r=pose.detect(pic);cur=r.landmarks&&r.landmarks[0]||null}catch(e){cur=null}render();return}
  const fr=nearest(v.currentTime);
  if(fr){cur=fr.lm;render();return}
  if(!pose||v.readyState<2)return;
@@ -231,8 +248,11 @@ function detectNow(){
 $('file').addEventListener('change',e=>{
  const f=e.target.files[0];if(!f)return;
  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
- frames=[];K={};A=null;B=null;cur=null;$('anaBody').style.display='none';$('res').style.display='none';$('anaMsg').textContent='';
- v.src=url;v.load();$('stage').style.display='block';$('ctl').style.display='block';$('anaCard').style.display='block';
+ frames=[];K={};A=null;B=null;cur=null;$('anaBody').style.display='none';$('res').style.display='none';$('cmpView').style.display='none';$('anaMsg').textContent='';
+ isImg=/^image\//.test(f.type)||/\.(jpe?g|png|heic|webp)$/i.test(f.name);
+ $('stage').style.display='block';$('anaCard').style.display='block';$('imgKeyRow').style.display=isImg?'flex':'none';
+ if(isImg){v.pause();v.removeAttribute('src');v.style.display='none';pic.style.display='block';$('ctl').style.display='none';fillImgKey();pic.onload=()=>{fit();detectNow()};pic.onerror=()=>toast('この写真を読み込めませんでした（JPEGかPNGで試してください）',5000);pic.src=url}
+ else{pic.style.display='none';pic.removeAttribute('src');v.style.display='block';$('ctl').style.display='block';v.src=url;v.load()}
 });
 v.addEventListener('loadedmetadata',()=>{fit();showT();showAB();try{v.currentTime=0.001}catch(e){}});
 v.addEventListener('error',()=>toast('この動画を読み込めませんでした。iPhoneの「設定 → カメラ → フォーマット → 互換性優先」で撮った動画か、短く切った動画で試してください',7000));
@@ -256,11 +276,14 @@ $('bB').addEventListener('click',()=>{B=v.currentTime;if(A!=null&&A>=B)A=null;sh
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}else if(e.key==='ArrowRight'){e.preventDefault();step(1)}else if(e.key===' '){e.preventDefault();$('bPlay').click()}});
 
 /* ---------- コマごとに骨格を解析 ---------- */
-function seek(t){return new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;v.removeEventListener('seeked',on);res()};
+function seek(t){if(isImg)return Promise.resolve();return new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;v.removeEventListener('seeked',on);res()};
  const on=()=>{if(v.requestVideoFrameCallback){v.requestVideoFrameCallback(()=>fin());setTimeout(fin,180)}else setTimeout(fin,30)};
  v.addEventListener('seeked',on);v.currentTime=t;setTimeout(fin,2500)})}
 $('bAna').addEventListener('click',async()=>{
  if(!pose){toast('骨格推定の準備ができるまで、少し待ってください');return}
+ if(isImg){if(!pic.naturalWidth){toast('先に写真を選んでください');return}let lm=null;try{const r=pose.detect(pic);lm=r.landmarks&&r.landmarks[0]||null}catch(e){}
+  if(!lm){$('anaMsg').textContent='体をうまく見つけられませんでした。全身が大きく写る写真で試してください';return}
+  frames=[{t:0,lm,f:feats(lm)}];cur=lm;K={[$('imgKey').value]:0};$('anaMsg').textContent='写真を解析しました';$('anaBody').style.display='block';showAll();render();return}
  if(!v.duration){toast('先に動画を選んでください');return}
  const a=A??0,b=Math.min(B??v.duration,a+12);
  if(B==null&&v.duration>12)toast('12秒より長いので、最初の12秒を解析します。「ここから」「ここまで」で範囲を決められます',5000);
@@ -289,6 +312,8 @@ const KEYS={
  set:[{id:'ready',n:'セットアップ',h:'ボールを迎える構えができた瞬間'},{id:'rel',n:'リリース',h:'ボールを送り出し、腕が伸びきった瞬間'}]
 };
 const keyList=()=>KEYS[mode];
+function fillImgKey(){const cv=$('imgKey').value;$('imgKey').innerHTML=keyList().map(k=>`<option value="${k.id}">${k.n}</option>`).join('');if(keyList().some(k=>k.id===cv))$('imgKey').value=cv;else $('imgKey').value=mode==='jump'?'deep':mode==='swing'?'hit':'ready'}
+$('imgKey').addEventListener('change',()=>{if(isImg&&frames.length){K={[$('imgKey').value]:0};showAll()}});
 const sm3=(arr,i,k)=>{let s=0,c=0;for(let j=i-1;j<=i+1;j++){if(arr[j]&&arr[j].f[k]!=null){s+=arr[j].f[k];c++}}return c?s/c:null};
 function autoKeys(){
  const F=frames,N=F.length,by=(k,cmp,lo=0,hi=N-1)=>{let bi=-1,bv=null;for(let i=Math.max(0,lo);i<=Math.min(N-1,hi);i++){const x=sm3(F,i,k);if(x==null)continue;if(bv==null||cmp(x,bv)){bv=x;bi=i}}return bi};
@@ -312,6 +337,8 @@ function autoKeys(){
 }
 function frAt(t){if(t==null)return null;let b=null,d=1e9;frames.forEach(fr=>{const e=Math.abs(fr.t-t);if(e<d){d=e;b=fr}});return b}
 function showKeys(){
+ if(isImg){$('kfHelp').textContent='写真は1つの瞬間だけを調べます。上で「どの瞬間か」を選び直せます。';$('keys').innerHTML='';$('chart').style.display='none';$('chartLeg').textContent='';return}
+ $('chart').style.display='block';
  $('kfHelp').textContent='自動で見つけた瞬間です。ずれていたら、動画をその瞬間に合わせて「今のコマにする」を押してください。';
  $('keys').innerHTML=keyList().map(k=>`<div class="kf"><b>${k.n}</b><div class="t">${K[k.id]==null?'見つかりません':K[k.id].toFixed(2)+' 秒'}</div><div class="muted" style="font-size:12px">${k.h}</div><div class="row"><button class="btn sm" data-go="${k.id}"${K[k.id]==null?' disabled':''}>見る</button><button class="btn sm" data-set="${k.id}">今のコマにする</button></div></div>`).join('');
 }
@@ -322,7 +349,7 @@ $('keys').addEventListener('click',e=>{const g=e.target.closest('[data-go]'),s=e
 /* ---------- グラフ ---------- */
 const CH={jump:[['knee','膝の角度（曲がりの深い方）','#f28c28'],['hipY','腰の高さ','#1f5fd1']],swing:[['elbH','打つ腕の肘の角度','#f28c28'],['wristH','打つ手の高さ','#1f5fd1']],set:[['elbL','左肘','#f28c28'],['elbR','右肘','#1f5fd1']]};
 function drawChart(){
- if(busy||!frames.length||!frames[0].f)return;
+ if(isImg||busy||!frames.length||!frames[0].f)return;
  const c=$('chart'),dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
  if(frames.length<2)return;const t0=frames[0].t,t1=frames[frames.length-1].t,X=t=>8+(w-16)*(t-t0)/((t1-t0)||1);
  g.fillStyle='#f6f8fb';g.fillRect(0,0,w,h);
@@ -370,7 +397,7 @@ function metrics(){
 }
 function snapshot(t){
  const fr=frAt(t);if(!fr)return Promise.resolve(null);
- return seek(fr.t).then(()=>{const c=document.createElement('canvas'),w=480,h=Math.round(480*H()/W());c.width=w;c.height=h;const g=c.getContext('2d');try{g.drawImage(v,0,0,w,h)}catch(e){}drawPose(g,fr.lm,{s:w/W(),ox:0,oy:0},null);try{return c.toDataURL('image/jpeg',.72)}catch(e){return null}})
+ return seek(fr.t).then(()=>{const c=document.createElement('canvas'),w=360,h=Math.round(360*H()/W());c.width=w;c.height=h;const g=c.getContext('2d');try{g.drawImage(SRC(),0,0,w,h)}catch(e){}drawPose(g,fr.lm,{s:w/W(),ox:0,oy:0},null);try{return c.toDataURL('image/jpeg',.68)}catch(e){return null}})
 }
 let lastRes=null;
 async function showRes(){
@@ -380,7 +407,7 @@ async function showRes(){
  $('mets').innerHTML=M.map(m=>{let d='';if(cmp&&cmp.mode===mode){const o=(cmp.M||[]).find(x=>x.k===m.k);if(o&&o.v!=null){const df=m.v-o.v;d=`<div class="d">${esc(cmp.who||'比較')}：${o.v}${m.u}（${df>0?'+':''}${df}）</div>`}}
   return`<div class="met${m.low?' warn':''}"><div class="n">${m.n}</div><div class="v">${m.v}<small>${m.u}</small></div>${m.note?`<div class="d" style="color:var(--sub)">${m.note}</div>`:''}${m.low?'<div class="d dn">体の一部が見えにくく、ずれている可能性あり</div>':''}${d}</div>`}).join('')||'<p class="muted">数値を出せる場面が見つかりませんでした。上の「今のコマにする」で瞬間を決めてください。</p>';
  $('tips').innerHTML=tips.map(t=>`<li class="muted">${t}</li>`).join('');
- const keep=v.currentTime;const img=snapT!=null?await snapshot(snapT):null;await seek(keep);
+ const keep=v.currentTime;const st=snapT!=null?snapT:(isImg?0:null);const img=st!=null?await snapshot(st):null;await seek(keep);
  if(img){$('snap').src=img;$('snap').style.display='block'}else $('snap').style.display='none';
  lastRes={mode,M,img};
  if(cmp&&cmp.mode===mode)showCmp(cmp);else $('cmpView').style.display='none';
@@ -388,22 +415,66 @@ async function showRes(){
 function showAll(){showKeys();drawChart();showRes()}
 
 /* ---------- 記録・比較 ---------- */
-function fillCmp(){const a=S.get(),cv=$('cmp').value;$('cmp').innerHTML='<option value="">なし</option>'+a.filter(x=>x.mode===mode).map(x=>`<option value="${esc(x.id)}">${esc((x.who||'名前なし')+' '+x.date)}</option>`).join('');if(a.some(x=>x.id===cv&&x.mode===mode))$('cmp').value=cv}
+function fillCmp(){const a=S.get(),cv=$('cmp').value,m=a.filter(x=>x.mode===mode);m.sort((x,y)=>(y.model?1:0)-(x.model?1:0));$('cmp').innerHTML='<option value="">なし</option>'+m.map(x=>`<option value="${esc(x.id)}">${x.model?'★ ':''}${esc((x.who||'名前なし')+' '+x.date)}</option>`).join('');if(a.some(x=>x.id===cv&&x.mode===mode))$('cmp').value=cv}
 function showHist(){const a=S.get();fillCmp();
- $('histL').innerHTML=a.length?a.slice().reverse().map(x=>`<div class="it">${x.img?`<img src="${x.img}" alt="">`:'<div style="width:84px"></div>'}<div class="tx"><b>${esc(x.who||'名前なし')}</b>　${{jump:'踏み切り',swing:'スイング',set:'セッター'}[x.mode]}<br><span class="muted">${esc(x.date)}　${(x.M||[]).slice(0,2).map(m=>esc(m.n.replace(/（.*?）/,''))+' '+m.v+m.u).join('／')}</span></div><button class="btn sm" data-del="${esc(x.id)}">消す</button></div>`).join(''):'まだありません。解析して「記録に残す」を押すと、ここに並びます（この端末のこのブラウザに保存されます）。'}
+ $('histL').innerHTML=a.length?a.slice().reverse().map(x=>`<div class="it">${x.img?`<img src="${x.img}" alt="">`:'<div style="width:84px"></div>'}<div class="tx"><b>${x.model?'★ ':''}${esc(x.who||'名前なし')}</b>　${{jump:'踏み切り',swing:'スイング',set:'セッター'}[x.mode]}<br><span class="muted">${esc(x.date)}　${(x.M||[]).slice(0,2).map(m=>esc(m.n.replace(/（.*?）/,''))+' '+m.v+m.u).join('／')}</span></div><button class="btn sm" data-del="${esc(x.id)}">消す</button></div>`).join(''):'まだありません。解析して「記録に残す」を押すと、ここに並びます（この端末のこのブラウザに保存されます）。'}
 $('histL').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='本当に消す';setTimeout(()=>{b.dataset.c='';b.textContent='消す'},3000);return}S.set(S.get().filter(x=>x.id!==b.dataset.del));showHist();showRes()});
-$('bSave').addEventListener('click',()=>{if(!lastRes||!lastRes.M.length){toast('残せる数値がありません');return}const d=new Date(),ds=`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
- const a=S.get();a.push({id:'m'+Date.now(),who:$('who').value.trim(),mode:lastRes.mode,date:ds,M:lastRes.M,img:lastRes.img});
- while(a.length>60)a.shift();if(!S.set(a)){a.forEach(x=>{if(x!==a[a.length-1])x.img=null});if(!S.set(a)){toast('保存できませんでした（容量がいっぱいです）');return}}showHist();toast('記録に残しました。「比べる相手」で選ぶと、次の動画と比べられます')});
+const packLm=lm=>lm.map(q=>[+q.x.toFixed(4),+q.y.toFixed(4),+(q.visibility??1).toFixed(2)]);
+const unpackLm=a=>a.map(q=>({x:q[0],y:q[1],visibility:q[2]}));
+async function keyPack(withImg){const o={},keep=v.currentTime;for(const k of keyList()){if(K[k.id]==null)continue;const fr=frAt(K[k.id]);if(!fr)continue;o[k.id]={lm:packLm(fr.lm),img:withImg?await snapshot(fr.t):null}}await seek(keep);return o}
+async function saveRec(model){
+ if(busy)return;if(!lastRes||!lastRes.M.length){toast('残せる数値がありません');return}
+ let who=$('who').value.trim();if(model&&!who){toast('「選手」の欄に、お手本の名前（例：3年 Aさん、コーチの見本）を入れてください',4500);$('who').focus();return}
+ const d=new Date(),ds=`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+ const keys=await keyPack(true);
+ const a=S.get();a.push({id:'m'+Date.now(),who,mode:lastRes.mode,date:ds,M:lastRes.M,img:lastRes.img,keys,w:W(),h:H(),model:!!model});
+ while(a.length>40){const i=a.findIndex(x=>!x.model);a.splice(i>=0?i:0,1)}
+ if(!S.set(a)){/* 容量が足りないときは、古い普通の記録の画像から消す */for(const x of a){if(x.model||x===a[a.length-1])continue;x.img=null;if(x.keys)for(const k in x.keys)x.keys[k].img=null;if(S.set(a))break}
+  if(!S.set(a)){toast('保存できませんでした（容量がいっぱいです。古い記録を消してください）',5000);return}}
+ showHist();if(model){$('cmp').value='';}toast(model?'お手本として残しました。次の動画で「比べる相手」から選べます':'記録に残しました。「比べる相手」で選ぶと、次の動画と比べられます',4000)}
+$('bSave').addEventListener('click',()=>saveRec(false));
+$('bModel').addEventListener('click',()=>saveRec(true));
 $('bCopy').addEventListener('click',()=>{if(!lastRes)return;const t=`【${$('resT').textContent}】${$('who').value?'　'+$('who').value:''}\n`+lastRes.M.map(m=>`・${m.n}：${m.v}${m.u}`).join('\n');
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('コピーしました'),()=>toast('コピーできませんでした'));else toast('この端末ではコピーできません')});
 $('cmp').addEventListener('change',()=>showRes());
-function showCmp(c){$('cmpView').style.display='block';
- $('cmpImgs').innerHTML=`<div><div class="muted">今回</div>${lastRes.img?`<img src="${lastRes.img}" alt="今回">`:''}</div><div><div class="muted">${esc(c.who||'比較')}（${esc(c.date)}）</div>${c.img?`<img src="${c.img}" alt="比較">`:''}</div>`;
+$('cmpKeys').addEventListener('click',e=>{const b=e.target.closest('[data-ck]');if(!b||!cmpC)return;cmpKey=b.dataset.ck;showCmp(cmpC);if(!isImg){v.pause();v.currentTime=K[cmpKey]}});
+window.addEventListener('resize',()=>{if(cmpC&&$('cmpView').style.display==='block')drawOverlay()});
+let cmpKey=null,cmpC=null;
+/* 腰の中心を原点、胴の長さを1にそろえる。向きが逆なら左右を反転 */
+function norm(lm,w,h){const p=i=>({x:lm[i].x*w,y:lm[i].y*h,vis:lm[i].visibility??1});const sm=mid(p(11),p(12)),hm=mid(p(23),p(24)),t=Math.hypot(sm.x-hm.x,sm.y-hm.y)||1;
+ const face=Math.sign(p(0).x-sm.x)||1;return{face,pts:lm.map((q,i)=>{const r=p(i);return{x:(r.x-hm.x)/t,y:(r.y-hm.y)/t,vis:r.vis}})}}
+function drawOverlay(){
+ const c=$('ovl'),dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,w,h);
+ if(!cmpC||!cmpKey)return;const mine=frAt(K[cmpKey]),ref=cmpC.keys&&cmpC.keys[cmpKey];if(!mine||!ref)return;
+ const A1=norm(mine.lm,W(),H()),B1=norm(unpackLm(ref.lm),cmpC.w||W(),cmpC.h||H());const flip=A1.face!==B1.face?-1:1;
+ const all=A1.pts.concat(B1.pts.map(q=>({x:q.x*flip,y:q.y,vis:q.vis}))).filter(q=>q.vis>.3&&isFinite(q.x)&&isFinite(q.y));if(all.length<4)return;
+ const xs=all.map(q=>q.x),ys=all.map(q=>q.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const sc=Math.min((w-30)/((x1-x0)||1),(h-30)/((y1-y0)||1)),ox=w/2-(x0+x1)/2*sc,oy=h/2-(y0+y1)/2*sc;
+ const draw=(P,col,f,lw)=>{g.strokeStyle=col;g.lineWidth=lw;g.lineCap='round';BONES.forEach(([a,z])=>{if(P[a].vis<.3||P[z].vis<.3)return;g.beginPath();g.moveTo(ox+P[a].x*f*sc,oy+P[a].y*sc);g.lineTo(ox+P[z].x*f*sc,oy+P[z].y*sc);g.stroke()});
+  g.fillStyle=col;[0,13,14,15,16,25,26,27,28].forEach(i=>{if(P[i].vis<.3)return;g.beginPath();g.arc(ox+P[i].x*f*sc,oy+P[i].y*sc,i===0?7:4,0,7);g.fill()})};
+ g.globalAlpha=.85;draw(B1.pts,'#7cc4ff',flip,9);g.globalAlpha=1;draw(A1.pts,'#f28c28',1,4);
+}
+function sumDiff(c){
+ const rows=lastRes.M.map(m=>{const o=(c.M||[]).find(x=>x.k===m.k);return o&&o.v!=null?{m,o,d:m.v-o.v,r:Math.abs(m.v-o.v)/(m.u==='°'?20:m.u==='%'?25:m.u==='cm'?8:Math.max(30,Math.abs(o.v)*.2))}:null}).filter(Boolean);
+ rows.sort((a,b)=>b.r-a.r);
+ const big=rows.filter(x=>x.r>=.5).slice(0,3);
+ $('cmpSum').innerHTML=big.length?big.map(x=>`<li><b>${x.m.n}</b>：お手本より <b>${Math.abs(x.d)}${x.m.u}</b> ${x.d>0?'大きい':'小さい'}（今回 ${x.m.v}${x.m.u}／お手本 ${x.o.v}${x.m.u}）</li>`).join(''):'<li class="muted">大きな差はありません。お手本に近い動きです。</li>';
+}
+function showCmp(c){$('cmpView').style.display='block';cmpC=c;$('cmpName').textContent=(c.model?'★ ':'')+(c.who||'比較');
+ const ks=keyList().filter(k=>K[k.id]!=null&&c.keys&&c.keys[k.id]);
+ if(!ks.some(k=>k.id===cmpKey))cmpKey=ks.length?ks[0].id:null;
+ $('cmpKeys').innerHTML=ks.length?ks.map(k=>`<button class="btn sm${k.id===cmpKey?' on':''}" data-ck="${k.id}">${k.n}</button>`).join(''):'<span class="muted">重ねて比べられる瞬間がありません（以前の形式の記録か、同じ瞬間が見つかっていません）。下の数値と画像で比べてください。</span>';
+ $('ovl').style.display=ks.length?'block':'none';$('cmpLeg').style.display=ks.length?'block':'none';
+ drawOverlay();sumDiff(c);
+ const myImg=cmpKey&&cmpKey===(mode==='jump'?'deep':mode==='swing'?'hit':'ready')?lastRes.img:null;
+ const refImg=cmpKey&&c.keys&&c.keys[cmpKey]&&c.keys[cmpKey].img||c.img;
+ const setImgs=mi=>{$('cmpImgs').innerHTML=`<div><div class="muted">今回</div>${mi?`<img src="${mi}" alt="今回">`:''}</div><div><div class="muted">${esc(c.who||'比較')}（${esc(c.date)}）</div>${refImg?`<img src="${refImg}" alt="お手本">`:''}</div>`};
+ setImgs(myImg||lastRes.img);
+ if(cmpKey&&!myImg){const fr=frAt(K[cmpKey]);if(fr){const keep=v.currentTime;snapshot(fr.t).then(im=>seek(keep).then(()=>{if(cmpC===c)setImgs(im)}))}}
  $('cmpTab').innerHTML='<tr><th>項目</th><th>今回</th><th>比較</th><th>差</th></tr>'+lastRes.M.map(m=>{const o=(c.M||[]).find(x=>x.k===m.k);return`<tr><td>${m.n}</td><td>${m.v}${m.u}</td><td>${o?o.v+m.u:'—'}</td><td>${o?(m.v-o.v>0?'+':'')+(m.v-o.v):'—'}</td></tr>`}).join('')}
 
 /* ---------- モード切り替え ---------- */
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;[...$('tabs').children].forEach(x=>x.classList.toggle('on',x===b));fillCmp();render();if(frames.length){showAll();const k=keyList()[0];if(K[k.id]!=null){v.pause();v.currentTime=K[k.id]}}});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;[...$('tabs').children].forEach(x=>x.classList.toggle('on',x===b));fillCmp();fillImgKey();render();if(isImg&&frames.length){K={[$('imgKey').value]:0};showAll();return}if(frames.length){showAll();const k=keyList()[0];if(K[k.id]!=null){v.pause();v.currentTime=K[k.id]}}});
 showHist();
 }
 </script>
