@@ -47,7 +47,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </style>
 <header class="top" id="top"><div class="wrap">
   <h1>教員採用試験ドリル<small id="appSub">福岡県・北九州市 第一次試験（教養・保健体育）</small></h1>
-  <span class="streak" id="streak"></span>
+  <span style="display:flex;gap:12px;align-items:center"><span class="streak" id="streak"></span><a href="../#select" style="color:var(--mk);font-weight:700;font-size:14px;white-space:nowrap">受験先を変える</a></span>
 </div>
 <div class="wrap"><nav class="tabs" role="tablist">
   <button class="tab" role="tab" data-v="today" type="button">今日</button>
@@ -584,5 +584,6 @@ if(!Q.length){$('today').innerHTML='<p style="padding:40px 0">問題データを
 go('today');
 }
 </script>
+<script>try{localStorage.setItem("drill-choice","kyosai")}catch(e){}</script>
 </body>
 </html>
