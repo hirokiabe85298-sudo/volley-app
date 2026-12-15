@@ -25,3 +25,8 @@
 東京消防庁 消防官Ⅲ類（高校卒業程度）の教養試験対策版です。
 `tfd/qf.js` に英文理解・空間概念・消防と防災の問題、そのほかはルートの `q.js` を共用しています。
 配信URL: https://hirokiabe85298-sudo.github.io/volley-app/tfd/
+
+## 消防局版（fukuoka-fd/・shimonoseki-fd/・kinko-fd/）
+
+福岡市消防局（消防吏員B）、下関市消防局（高校卒業程度）、北九州近郊の消防本部（遠賀郡・中間市・直方市など）向け。
+共通の教養問題はルートの `q.js`、消防・防災の問題は `tfd/qf.js`（東京消防庁に固有の問題は除外）、近郊版のSPI言語は `kinko-fd/qs.js`。
