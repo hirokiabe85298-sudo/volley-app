@@ -31,8 +31,8 @@ button[aria-pressed=true]{background:#fff;color:var(--deep)}
 #wait b{font-size:clamp(90px,28vmin,220px);line-height:1;font-variant-numeric:tabular-nums}
 #bar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(620px,calc(100% - 24px));display:flex;flex-wrap:wrap;gap:8px;background:#000b;border-radius:14px;padding:8px}
 #bar button{flex:1 0 auto;padding:6px 9px;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}#bar input{flex:1 0 100%;height:34px}
-#bar.away{opacity:0;pointer-events:none}
-body.wide #live{bottom:auto;top:calc(52px + env(safe-area-inset-top))}
+body.clean #bar{opacity:0;pointer-events:none}body.clean #tag,body.clean #say{display:none}body.clean #stage{cursor:none}
+body.wide #live{opacity:0;pointer-events:none;width:2px;border:0}
 body.wide #tag{left:50%;transform:translateX(-50%);white-space:nowrap;font-size:18px}
 #view.fill{object-fit:cover}
 #tag.rec::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:#ff3b30;margin-right:8px}
@@ -241,10 +241,13 @@ $('pip').onclick=()=>{S.pip=!S.pip;paint();save()};
 $('cam').onclick=async()=>{S.face=S.face==='user'?'environment':'user';save();try{await openCam()}catch(e){fail(e)}};
 /* ---------- 全画面 ---------- */
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
-let isWide=false,barTimer=0;
-function wake(){                        // 操作ボタンを出し、4秒さわらなければ隠す
-  $('bar').classList.remove('away'); clearTimeout(barTimer);
-  barTimer=setTimeout(()=>{if(isWide&&!(review&&!review.playing))$('bar').classList.add('away')},4000);
+let isWide=false,barTimer=0,held='';
+const clean=on=>{document.body.classList.toggle('clean',on);$('bar').inert=on};
+const standalone=()=>navigator.standalone||matchMedia('(display-mode:standalone)').matches;
+function wake(){                        // 触ったときだけ操作を出し、4秒で隠す
+  clean(false); clearTimeout(barTimer);
+  if(held){const t=held;held='';say(t)}
+  barTimer=setTimeout(()=>{if(isWide)clean(true)},4000);
 }
 function wide(on){
   isWide=on; document.body.classList.toggle('wide',on); $('bar').hidden=!on;
@@ -252,9 +255,10 @@ function wide(on){
   $('seek').hidden=on&&!review;
   if(on){
     const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;
-    if(f&&!fsEl()) try{Promise.resolve(f.call(d)).catch(()=>{})}catch(e){}
-    wake();
+    if(f&&!fsEl()&&!standalone()) try{Promise.resolve(f.call(d)).catch(()=>{})}catch(e){}
+    clearTimeout(barTimer); clean(true);   // 最初から映像だけ
   }else{
+    wake(); clearTimeout(barTimer);
     view.classList.remove('fill'); $('fill').setAttribute('aria-pressed',false);
     if(fsEl()) try{Promise.resolve((document.exitFullscreen||document.webkitExitFullscreen).call(document)).catch(()=>{})}catch(e){}
   }
@@ -265,7 +269,7 @@ $('fill').onclick=()=>$('fill').setAttribute('aria-pressed',view.classList.toggl
 $('stage').addEventListener('click',e=>{
   if(!isWide) return;
   if(e.target.closest('#bar')) return wake();
-  $('bar').classList.contains('away')?wake():$('bar').classList.add('away');
+  document.body.classList.contains('clean')?wake():clean(true);
 });
 $('bar').addEventListener('input',wake);
 
@@ -273,7 +277,7 @@ $('bar').addEventListener('input',wake);
 const LIMIT=300;                        // 1本の上限（秒）
 const clips=[]; let rec=null,sayTimer=0;
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-function say(t){$('say').textContent=t;$('say').hidden=false;clearTimeout(sayTimer);sayTimer=setTimeout(()=>$('say').hidden=true,5000)}
+function say(t){if(document.body.classList.contains('clean')){held=t;return}$('say').textContent=t;$('say').hidden=false;clearTimeout(sayTimer);sayTimer=setTimeout(()=>$('say').hidden=true,5000)}
 function paintRec(){
   const t=rec?clock((performance.now()-rec.t0)/1000):'';
   for(const b of document.querySelectorAll('[data-rec]')){b.classList.toggle('on',!!rec);const s=rec?'■ 停止 '+t:'● 録画';if(b.textContent!==s)b.textContent=s}
