@@ -31,9 +31,8 @@ button[aria-pressed=true]{background:#fff;color:var(--deep)}
 #wait b{font-size:clamp(90px,28vmin,220px);line-height:1;font-variant-numeric:tabular-nums}
 #bar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(620px,calc(100% - 24px));display:flex;flex-wrap:wrap;gap:8px;background:#000b;border-radius:14px;padding:8px}
 #bar button{flex:1 0 auto;padding:6px 9px;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}#bar input{flex:1 0 100%;height:34px}
-body.clean #bar{opacity:0;pointer-events:none}body.clean #tag,body.clean #say{display:none}body.clean #stage{cursor:none}
-body.wide #live{opacity:0;pointer-events:none;width:2px;border:0}
-body.wide #tag{left:50%;transform:translateX(-50%);white-space:nowrap;font-size:18px}
+body.clean #bar{opacity:0;pointer-events:none}body.wide #tag,body.wide #say{display:none!important}#stage{isolation:isolate}body.clean #stage{cursor:none}
+body.wide #live{opacity:0!important;pointer-events:none;width:2px!important;height:2px!important;border:0!important;z-index:-1}
 #view.fill{object-fit:cover}
 #tag.rec::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:#ff3b30;margin-right:8px}
 button.rec{background:#fff;color:#b3140b}button.on{background:#d3180e;color:#fff}
@@ -124,7 +123,7 @@ p{margin:0 0 14px}
     <p>プレーの数秒後に、同じ映像が流れます。跳んだあと画面を見れば、自分のフォームを確かめられます。</p>
     <p id="err" role="alert" hidden></p>
     <button class="main" id="go">カメラを始める</button>
-    <p class="note">映像は外部へ送信しません。録画した動画は、「保存」を押したものだけが端末に残ります。</p>
+    <p class="note">映像は外部へ送信しません。録画した動画は、「保存」を押したものだけが端末に残ります。<br><span id="ver" data-ver="20261217d">版：20261217d</span></p>
   </div>
 </div>
 
@@ -241,12 +240,11 @@ $('pip').onclick=()=>{S.pip=!S.pip;paint();save()};
 $('cam').onclick=async()=>{S.face=S.face==='user'?'environment':'user';save();try{await openCam()}catch(e){fail(e)}};
 /* ---------- 全画面 ---------- */
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
-let isWide=false,barTimer=0,held='';
+let isWide=false,barTimer=0,held='',entered=false;
 const clean=on=>{document.body.classList.toggle('clean',on);$('bar').inert=on};
 const standalone=()=>navigator.standalone||matchMedia('(display-mode:standalone)').matches;
 function wake(){                        // 触ったときだけ操作を出し、4秒で隠す
   clean(false); clearTimeout(barTimer);
-  if(held){const t=held;held='';say(t)}
   barTimer=setTimeout(()=>{if(isWide)clean(true)},4000);
 }
 function wide(on){
@@ -258,12 +256,18 @@ function wide(on){
     if(f&&!fsEl()&&!standalone()) try{Promise.resolve(f.call(d)).catch(()=>{})}catch(e){}
     clearTimeout(barTimer); clean(true);   // 最初から映像だけ
   }else{
-    wake(); clearTimeout(barTimer);
+    clean(false); clearTimeout(barTimer);
+    if(held){const t=held;held='';say(t)}
     view.classList.remove('fill'); $('fill').setAttribute('aria-pressed',false);
     if(fsEl()) try{Promise.resolve((document.exitFullscreen||document.webkitExitFullscreen).call(document)).catch(()=>{})}catch(e){}
   }
 }
-for(const n of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(n,()=>{if(!fsEl()&&isWide)wide(false)});
+for(const n of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(n,()=>{
+  if(fsEl()){entered=true;return}
+  // 指で操作する端末では、ブラウザ側の全画面が外れても映像だけの表示を続ける
+  if(entered&&isWide&&!navigator.maxTouchPoints) wide(false);
+  entered=false;
+});
 $('wide').onclick=$('wide2').onclick=()=>wide(true);
 $('fill').onclick=()=>$('fill').setAttribute('aria-pressed',view.classList.toggle('fill'));
 $('stage').addEventListener('click',e=>{
@@ -277,7 +281,7 @@ $('bar').addEventListener('input',wake);
 const LIMIT=300;                        // 1本の上限（秒）
 const clips=[]; let rec=null,sayTimer=0;
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-function say(t){if(document.body.classList.contains('clean')){held=t;return}$('say').textContent=t;$('say').hidden=false;clearTimeout(sayTimer);sayTimer=setTimeout(()=>$('say').hidden=true,5000)}
+function say(t){if(isWide){held=t;return}$('say').textContent=t;$('say').hidden=false;clearTimeout(sayTimer);sayTimer=setTimeout(()=>$('say').hidden=true,5000)}
 function paintRec(){
   const t=rec?clock((performance.now()-rec.t0)/1000):'';
   for(const b of document.querySelectorAll('[data-rec]')){b.classList.toggle('on',!!rec);const s=rec?'■ 停止 '+t:'● 録画';if(b.textContent!==s)b.textContent=s}
@@ -388,6 +392,15 @@ document.addEventListener('visibilitychange',async()=>{
   if(tr.readyState==='ended'){try{await openCam()}catch(e){fail(e)}}
   else{reset();live.play().catch(()=>{});stayAwake()}
 });
+/* 開始前の画面のときだけ、新しい版があれば自動で切り替える */
+async function update(){
+  if($('start').hidden||stream) return;
+  try{
+    const t=await(await fetch(location.pathname+'?check',{cache:'no-store'})).text(),v=t.match(/data-ver="(\w+)"/)?.[1];
+    if(v&&v!==$('ver').dataset.ver&&!location.search.includes(v)&&!$('start').hidden&&!stream&&!$('go').disabled) location.replace(location.pathname+'?v='+v);
+  }catch(e){}
+}
+update(); document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
 setDelay(S.delay);
 requestAnimationFrame(tick);
 }
