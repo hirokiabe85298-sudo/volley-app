@@ -102,7 +102,9 @@ p{margin:0 0 14px}
 
 <div id="clips" hidden>
   <div class="row"><h2>録画した動画</h2><button id="closeclips">カメラに戻る</button></div>
-  <p>まだ端末には保存されていません。残したい動画は「保存」を押してください。このページを閉じると、保存していない動画は消えます。</p>
+  <p id="keepnote" style="margin-top:12px"></p>
+  <label id="autorow" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="auto" style="width:24px;height:24px;flex:none;accent-color:var(--court)">録画を止めたら、写真への保存画面をすぐ出す</label>
+  <div class="row"><button class="main" id="saveall"></button><button id="delsaved">保存ずみを消す</button></div>
   <div id="list"></div>
 </div>
 
@@ -123,7 +125,8 @@ p{margin:0 0 14px}
     <p>プレーの数秒後に、同じ映像が流れます。跳んだあと画面を見れば、自分のフォームを確かめられます。</p>
     <p id="err" role="alert" hidden></p>
     <button class="main" id="go">カメラを始める</button>
-    <p class="note">映像は外部へ送信しません。録画した動画は、「保存」を押したものだけが端末に残ります。<br><span id="ver" data-ver="20261217d">版：20261217d</span></p>
+    <button id="openclips2" style="width:100%;margin-top:10px" hidden></button>
+    <p class="note">映像は外部へ送信しません。録画した動画は、自動でこの端末に残ります。<br><span id="ver" data-ver="20261217e">版：20261217e</span></p>
   </div>
 </div>
 
@@ -133,7 +136,7 @@ const $=id=>document.getElementById(id);
 const view=$('view'),ctx=view.getContext('2d'),live=$('live');
 const grab=document.createElement('canvas'),gx=grab.getContext('2d',{alpha:false});
 const EXTRA=10, GAP=1000/30;            // 遅れの秒数より10秒多く残す／最大30コマ毎秒
-const S={delay:5,quality:960,pip:true,face:'environment'};
+const S={delay:5,quality:960,pip:true,face:'environment',auto:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('delaycam')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('delaycam',JSON.stringify(S))}catch(e){}};
 
@@ -280,13 +283,50 @@ $('bar').addEventListener('input',wake);
 /* ---------- 録画（遅延再生と同時に、いまの映像を録る） ---------- */
 const LIMIT=300;                        // 1本の上限（秒）
 const clips=[]; let rec=null,sayTimer=0;
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+/* 録画は止めた時点で端末内（IndexedDB）に書き込む。ページを閉じても残る */
+const dbp=new Promise((ok,ng)=>{try{const q=indexedDB.open('delaycam',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('clips',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>ng(q.error)}catch(e){ng(e)}});
+dbp.catch(()=>{});
+const store=async(mode,f)=>{const d=await dbp;return new Promise((ok,ng)=>{const t=d.transaction('clips',mode),q=f(t.objectStore('clips'));
+  t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>ng(t.error)})};
+const row=c=>({id:c.id,blob:c.blob,len:c.len,at:c.at,saved:c.saved,name:c.name});
+const keep=async c=>{try{await store('readwrite',o=>o.put(row(c)));c.kept=true}catch(e){c.kept=false}return c.kept};
+const drop=async c=>{try{await store('readwrite',o=>o.delete(c.id))}catch(e){}URL.revokeObjectURL(c.url);const i=clips.indexOf(c);if(i>=0)clips.splice(i,1)};
+async function loadClips(){
+  try{
+    for(const c of await store('readonly',o=>o.getAll())) if(!clips.some(x=>x.id===c.id)) clips.push({...c,kept:true,url:URL.createObjectURL(c.blob)});
+    clips.sort((a,b)=>b.id-a.id); paintRec();
+  }catch(e){}
+}
+async function marked(list){for(const c of list){c.saved=true;if(c.kept)await keep(c)}if(!$('clips').hidden)paintClips()}
+function download(c){const a=document.createElement('a');a.href=c.url;a.download=c.name;document.body.append(a);a.click();a.remove()}
+async function saveOut(list){            // 写真アプリ・ダウンロードへ出す。'ok'／'cancel'／'ng'
+  const files=list.map(c=>new File([c.blob],c.name,{type:c.blob.type}));
+  if(navigator.maxTouchPoints>0&&navigator.canShare?.({files})){
+    try{await navigator.share({files});await marked(list);return 'ok'}
+    catch(e){return e.name==='AbortError'?'cancel':'ng'}
+  }
+  if(IOS) return 'ng';
+  list.forEach(download); await marked(list); return 'ok';
+}
+async function finish(c,me){
+  navigator.storage?.persist?.().catch(()=>{});
+  const keeping=keep(c);
+  let out='';                           // 保存画面はボタンを押した直後しか出せないので、書き込みを待たずに出す
+  if(!IOS){try{download(c);c.saved=true;out='ok'}catch(e){}}
+  else if(S.auto&&me.tap) out=await saveOut([c]);
+  if(!await keeping) return say('自動で残せませんでした（端末の空き不足など）。ページを閉じる前に、一覧から保存してください。');
+  if(c.saved) await keep(c);
+  say((me.auto?'5分たったので録画を止めました。':'')+(out==='ok'&&!IOS?'端末のダウンロードに保存しました。':out==='ok'?'保存の操作が終わりました。このアプリの中にも残っています。':'このアプリの中に自動で残しました。写真に入れるときは一覧から。'));
+}
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function say(t){if(isWide){held=t;return}$('say').textContent=t;$('say').hidden=false;clearTimeout(sayTimer);sayTimer=setTimeout(()=>$('say').hidden=true,5000)}
 function paintRec(){
   const t=rec?clock((performance.now()-rec.t0)/1000):'';
   for(const b of document.querySelectorAll('[data-rec]')){b.classList.toggle('on',!!rec);const s=rec?'■ 停止 '+t:'● 録画';if(b.textContent!==s)b.textContent=s}
   $('tag').classList.toggle('rec',!!rec); $('cam').disabled=!!rec; $('cam').style.opacity=rec?.45:1;
-  $('openclips').hidden=!clips.length; put('openclips','録画した動画を見る・保存（'+clips.length+'本）');
+  for(const i of ['openclips','openclips2']){$(i).hidden=!clips.length;put(i,'録画した動画を見る（'+clips.length+'本）')}
 }
 function startRec(){
   if(!window.MediaRecorder) return say('このブラウザは録画に対応していません。');
@@ -301,9 +341,9 @@ function startRec(){
     if(parts.length){
       const mime=(m.mimeType||type||'video/mp4').split(';')[0],blob=new Blob(parts,{type:mime});
       const a=me.at,z=n=>String(n).padStart(2,'0');
-      clips.unshift({blob,url:URL.createObjectURL(blob),len:me.len||(performance.now()-me.t0)/1000,at:a,saved:false,
-        name:`volley_${a.getFullYear()}${z(a.getMonth()+1)}${z(a.getDate())}_${z(a.getHours())}${z(a.getMinutes())}${z(a.getSeconds())}.${mime.includes('mp4')?'mp4':'webm'}`});
-      say(me.auto?'5分たったので録画を止めました。動画は一覧から保存できます。':'録画しました。一覧から保存できます。');
+      const c={id:a.getTime(),blob,url:URL.createObjectURL(blob),len:me.len||(performance.now()-me.t0)/1000,at:a,saved:false,kept:false,
+        name:`volley_${a.getFullYear()}${z(a.getMonth()+1)}${z(a.getDate())}_${z(a.getHours())}${z(a.getMinutes())}${z(a.getSeconds())}.${mime.includes('mp4')?'mp4':'webm'}`};
+      clips.unshift(c); finish(c,me);
     }else say('録画できませんでした。もう一度お試しください。');
     paintRec();
   };
@@ -313,34 +353,38 @@ function startRec(){
   rec=me; paintRec();
 }
 function stopRec(){if(rec&&rec.m.state!=='inactive'){rec.len=(performance.now()-rec.t0)/1000;rec.m.stop()}}
-for(const b of document.querySelectorAll('[data-rec]')) b.onclick=()=>rec?stopRec():startRec();
+for(const b of document.querySelectorAll('[data-rec]')) b.onclick=()=>{if(rec){rec.tap=true;stopRec()}else startRec()};
 
+function confirmTap(b,label,ask,f){b.onclick=()=>{
+  if(!b.dataset.ok){b.dataset.ok=1;b.textContent=ask;setTimeout(()=>{delete b.dataset.ok;b.textContent=label},4000);return}
+  delete b.dataset.ok;b.textContent=label;f()}}
+const after=r=>{if(r==='ng')put('keepnote','保存画面を出せませんでした。もう一度「保存」を押してください。')};
 function paintClips(){
+  const left=clips.filter(c=>!c.saved),loose=clips.filter(c=>!c.kept).length,mb=clips.reduce((n,c)=>n+c.blob.size,0)/1e6;
+  put('keepnote',loose?loose+'本は自動で残せていません。ページを閉じる前に保存してください。':
+    '合計 '+mb.toFixed(0)+'MB。このアプリの中に残っています。'+(IOS?'ただし、しばらく使わないと端末の都合で消えることがあります。大事な動画は写真に保存してください。':''));
+  $('autorow').style.display=IOS?'flex':'none'; $('auto').checked=S.auto;
+  put('saveall',(IOS?'まとめて写真へ保存':'まとめて保存')+'（'+left.length+'本）'); $('saveall').hidden=!left.length;
+  $('delsaved').hidden=!clips.some(c=>c.saved);
   $('list').replaceChildren(...clips.map(c=>{
     const d=document.createElement('div');
-    d.innerHTML='<video controls playsinline muted preload="metadata"></video><p></p><div class="row"><button class="main">保存</button><button>削除</button></div>';
+    d.innerHTML='<video controls playsinline muted preload="metadata"></video><p></p><div class="row"><button class="main"></button><button>削除</button></div>';
     d.querySelector('video').src=c.url+'#t=0.1';
-    const info=()=>d.querySelector('p').textContent=c.at.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})+'　長さ '+clock(c.len)+'　'+(c.blob.size/1e6).toFixed(1)+'MB'+(c.saved?'　保存操作ずみ':'');
-    info();
+    d.querySelector('p').textContent=c.at.toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'　長さ '+clock(c.len)+'　'+(c.blob.size/1e6).toFixed(1)+'MB'+(c.saved?'　保存ずみ':'');
     const [sv,del]=d.querySelectorAll('button');
-    sv.onclick=async()=>{
-      const file=new File([c.blob],c.name,{type:c.blob.type});
-      if(navigator.maxTouchPoints>0&&navigator.canShare?.({files:[file]})){
-        try{await navigator.share({files:[file]});c.saved=true;info();return}
-        catch(e){if(e.name==='AbortError')return}
-      }
-      const a=document.createElement('a');a.href=c.url;a.download=c.name;document.body.append(a);a.click();a.remove();c.saved=true;info();
-    };
-    del.onclick=()=>{
-      if(!del.dataset.ok){del.dataset.ok=1;del.textContent='本当に削除する';setTimeout(()=>{delete del.dataset.ok;del.textContent='削除'},4000);return}
-      URL.revokeObjectURL(c.url);clips.splice(clips.indexOf(c),1);paintClips();paintRec();if(!clips.length)$('clips').hidden=true;
-    };
+    sv.textContent=IOS?'写真へ保存':'保存'; sv.onclick=async()=>after(await saveOut([c]));
+    confirmTap(del,'削除','本当に削除する',async()=>{await drop(c);shut()});
     return d;
   }));
 }
-$('openclips').onclick=()=>{paintClips();$('clips').hidden=false};
+function shut(){paintRec();clips.length?paintClips():$('closeclips').click()}
+$('saveall').onclick=async()=>after(await saveOut(clips.filter(c=>!c.saved)));
+confirmTap($('delsaved'),'保存ずみを消す','本当に消す',async()=>{for(const c of clips.filter(c=>c.saved))await drop(c);shut()});
+$('auto').onchange=e=>{S.auto=e.target.checked;save()};
+loadClips();
+$('openclips').onclick=$('openclips2').onclick=()=>{paintClips();$('clips').hidden=false};
 $('closeclips').onclick=()=>{$('clips').hidden=true;$('list').replaceChildren();live.play().catch(()=>{})};
-addEventListener('beforeunload',e=>{if(rec||clips.some(c=>!c.saved)){e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(rec||clips.some(c=>!c.saved&&!c.kept)){e.preventDefault();e.returnValue=''}});
 
 $('shrink').onclick=()=>wide(false);
 
