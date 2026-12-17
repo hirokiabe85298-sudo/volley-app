@@ -90,7 +90,8 @@ p{margin:0 0 14px}
   <div class="row"><button class="main" id="hold">止めて見返す</button><button class="rec" data-rec>● 録画</button></div>
   <div class="row"><button id="cam">カメラ切替</button><button id="pip">小窓</button><button id="wide">全画面</button></div>
   <button id="openclips" hidden></button>
-  <select id="quality" aria-label="画質"><option value="640">画質：軽い</option><option value="960">画質：標準</option><option value="1280">画質：高い（30秒まで）</option></select>
+  <select id="quality" aria-label="画質"><option value="640">画質：軽い</option><option value="960">画質：標準</option><option value="1280">画質：高い（30秒まで）</option><option value="1920">画質：最高 フルHD（10秒まで）</option></select>
+  <div id="slow" style="font-size:14px;color:var(--soft)" hidden></div>
 </section>
 
 <section class="panel" id="rev" hidden>
@@ -126,7 +127,7 @@ p{margin:0 0 14px}
     <p id="err" role="alert" hidden></p>
     <button class="main" id="go">カメラを始める</button>
     <button id="openclips2" style="width:100%;margin-top:10px" hidden></button>
-    <p class="note">映像は外部へ送信しません。録画した動画は、自動でこの端末に残ります。<br><span id="ver" data-ver="20261217e">版：20261217e</span></p>
+    <p class="note">映像は外部へ送信しません。録画した動画は、自動でこの端末に残ります。<br><span id="ver" data-ver="20261217f">版：20261217f</span></p>
   </div>
 </div>
 
@@ -135,7 +136,11 @@ p{margin:0 0 14px}
 const $=id=>document.getElementById(id);
 const view=$('view'),ctx=view.getContext('2d'),live=$('live');
 const grab=document.createElement('canvas'),gx=grab.getContext('2d',{alpha:false});
-const EXTRA=10, GAP=1000/30;            // 遅れの秒数より10秒多く残す／最大30コマ毎秒
+const GAP=1000/30;                      // 最大30コマ毎秒
+// 画質ごとの：遅れの上限(秒)、遅れより余分に残す秒数、JPEG品質、録画の毎秒ビット数、録画1本の上限(秒)
+const Q={640:[60,10,.75,4e6,300],960:[60,10,.75,4e6,300],1280:[30,10,.85,5e6,300],1920:[10,5,.85,9e6,180]};
+const q=i=>(Q[S.quality]||Q[960])[i];
+const BUDGET=320e6;                     // ためる映像の目安（超えたら余分の古いコマから捨てる）
 const S={delay:5,quality:960,pip:true,face:'environment',auto:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('delaycam')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('delaycam',JSON.stringify(S))}catch(e){}};
@@ -150,7 +155,7 @@ async function openCam(){
   stream?.getTracks().forEach(t=>t.stop()); stream=null;
   reset();
   if(!navigator.mediaDevices?.getUserMedia) throw {name:'Unsupported'};
-  const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:S.face},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}});
+  const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:S.face},width:{ideal:S.quality>1280?1920:1280},height:{ideal:S.quality>1280?1080:720},frameRate:{ideal:30}}});
   if(id!==run){st.getTracks().forEach(t=>t.stop());return}
   stream=st; live.srcObject=st;
   const f=st.getVideoTracks()[0].getSettings().facingMode;
@@ -173,9 +178,11 @@ function capture(){
   if(grab.width!==w||grab.height!==h){grab.width=w;grab.height=h}
   gx.drawImage(live,0,0,w,h);
   const f={t:now,blob:null}; frames.push(f); encoding++;
-  grab.toBlob(b=>{encoding--;f.blob=b},'image/jpeg',.75);
-  const old=now-(S.delay+EXTRA)*1000;
-  let n=0; while(n<frames.length&&frames[n].t<old) n++;
+  grab.toBlob(b=>{encoding--;f.blob=b;f.n=b?.size||0},'image/jpeg',q(2));
+  const old=now-(S.delay+(review&&S.quality>1280?1:q(1)))*1000,must=now-(S.delay+1)*1000;
+  let n=0,sum=0; for(const x of frames) sum+=x.n||0;
+  if(review) for(const x of review.list) if(x.t<frames[0].t) sum+=x.n||0;
+  while(n<frames.length&&(frames[n].t<old||(sum>BUDGET&&frames[n].t<must))) sum-=frames[n++].n||0;
   if(n) frames.splice(0,n);
 }
 async function stayAwake(){try{lock=await navigator.wakeLock?.request('screen')}catch(e){}}
@@ -225,12 +232,12 @@ function tick(now){
 function put(id,s){s=String(s);if($(id).textContent!==s)$(id).textContent=s}
 
 /* ---------- 操作 ---------- */
-const maxDelay=()=>S.quality>1000?30:60;
+const maxDelay=()=>q(0);
 function setDelay(v){S.delay=Math.max(1,Math.min(maxDelay(),Math.round(+v)||5));paint();save()}
 function paint(){
   $('range').max=maxDelay(); $('range').value=S.delay; put('sec',S.delay);
   $('quality').value=S.quality;
-  for(const b of $('chips').children) b.setAttribute('aria-pressed',+b.dataset.s===S.delay);
+  for(const b of $('chips').children) {b.setAttribute('aria-pressed',+b.dataset.s===S.delay);b.disabled=+b.dataset.s>maxDelay();b.style.opacity=b.disabled?.35:1}
   $('pip').setAttribute('aria-pressed',S.pip); live.classList.toggle('off',!S.pip||!!review);
 }
 $('chips').innerHTML=[3,5,8,10,15,30].map(s=>`<button data-s="${s}">${s}秒</button>`).join('');
@@ -238,7 +245,17 @@ $('chips').onclick=e=>{const s=e.target.dataset.s;if(s)setDelay(s)};
 $('range').oninput=e=>setDelay(e.target.value);
 $('minus').onclick=()=>setDelay(S.delay-1);
 $('plus').onclick=()=>setDelay(S.delay+1);
-$('quality').onchange=e=>{S.quality=+e.target.value;setDelay(S.delay)};
+$('quality').onchange=async e=>{
+  const hd=S.quality>1280; S.quality=+e.target.value; setDelay(S.delay); slowN=0;
+  if(stream&&hd!==S.quality>1280){try{await openCam()}catch(x){fail(x)}}   // フルHDとの行き来はカメラを開き直す
+};
+/* 端末の力が足りず動きが粗いときだけ知らせる */
+let slowN=0;
+setInterval(()=>{
+  const t=performance.now(),a=frames.filter(f=>f.t>t-2000).length/2;
+  slowN=!review&&stream&&frames.length&&t-frames[0].t>2500&&a<20?slowN+1:0;
+  $('slow').hidden=slowN<2; if(slowN>1) put('slow','動きが粗くなっています（1秒に約'+Math.round(a)+'コマ）。画質を1つ下げるとなめらかになります。');
+},2000);
 $('pip').onclick=()=>{S.pip=!S.pip;paint();save()};
 $('cam').onclick=async()=>{S.face=S.face==='user'?'environment':'user';save();try{await openCam()}catch(e){fail(e)}};
 /* ---------- 全画面 ---------- */
@@ -281,7 +298,6 @@ $('stage').addEventListener('click',e=>{
 $('bar').addEventListener('input',wake);
 
 /* ---------- 録画（遅延再生と同時に、いまの映像を録る） ---------- */
-const LIMIT=300;                        // 1本の上限（秒）
 const clips=[]; let rec=null,sayTimer=0;
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
 /* 録画は止めた時点で端末内（IndexedDB）に書き込む。ページを閉じても残る */
@@ -318,14 +334,14 @@ async function finish(c,me){
   else if(S.auto&&me.tap) out=await saveOut([c]);
   if(!await keeping) return say('自動で残せませんでした（端末の空き不足など）。ページを閉じる前に、一覧から保存してください。');
   if(c.saved) await keep(c);
-  say((me.auto?'5分たったので録画を止めました。':'')+(out==='ok'&&!IOS?'端末のダウンロードに保存しました。':out==='ok'?'保存の操作が終わりました。このアプリの中にも残っています。':'このアプリの中に自動で残しました。写真に入れるときは一覧から。'));
+  say((me.auto?me.limit/60+'分たったので録画を止めました。':'')+(out==='ok'&&!IOS?'端末のダウンロードに保存しました。':out==='ok'?'保存の操作が終わりました。このアプリの中にも残っています。':'このアプリの中に自動で残しました。写真に入れるときは一覧から。'));
 }
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function say(t){if(isWide){held=t;return}$('say').textContent=t;$('say').hidden=false;clearTimeout(sayTimer);sayTimer=setTimeout(()=>$('say').hidden=true,5000)}
 function paintRec(){
   const t=rec?clock((performance.now()-rec.t0)/1000):'';
   for(const b of document.querySelectorAll('[data-rec]')){b.classList.toggle('on',!!rec);const s=rec?'■ 停止 '+t:'● 録画';if(b.textContent!==s)b.textContent=s}
-  $('tag').classList.toggle('rec',!!rec); $('cam').disabled=!!rec; $('cam').style.opacity=rec?.45:1;
+  $('tag').classList.toggle('rec',!!rec); $('cam').disabled=$('quality').disabled=!!rec; $('cam').style.opacity=rec?.45:1;
   for(const i of ['openclips','openclips2']){$(i).hidden=!clips.length;put(i,'録画した動画を見る（'+clips.length+'本）')}
 }
 function startRec(){
@@ -333,8 +349,8 @@ function startRec(){
   if(!stream) return;
   const type=['video/mp4;codecs=avc1.42E01F','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
   let m; const parts=[];
-  try{m=new MediaRecorder(stream,{...(type&&{mimeType:type}),videoBitsPerSecond:4e6})}catch(e){return say('録画を始められませんでした。')}
-  const me={m,t0:performance.now(),at:new Date()};
+  try{m=new MediaRecorder(stream,{...(type&&{mimeType:type}),videoBitsPerSecond:q(3)})}catch(e){return say('録画を始められませんでした。')}
+  const me={limit:q(4),m,t0:performance.now(),at:new Date()};
   m.ondataavailable=e=>{if(e.data?.size)parts.push(e.data)};
   m.onstop=()=>{
     clearInterval(me.timer); if(rec===me) rec=null;
@@ -349,7 +365,7 @@ function startRec(){
   };
   m.onerror=()=>stopRec();
   try{m.start()}catch(e){return say('録画を始められませんでした。')}
-  me.timer=setInterval(()=>{paintRec();if(performance.now()-me.t0>LIMIT*1000){me.auto=true;stopRec()}},500);
+  me.timer=setInterval(()=>{paintRec();if(performance.now()-me.t0>me.limit*1000){me.auto=true;stopRec()}},500);
   rec=me; paintRec();
 }
 function stopRec(){if(rec&&rec.m.state!=='inactive'){rec.len=(performance.now()-rec.t0)/1000;rec.m.stop()}}
