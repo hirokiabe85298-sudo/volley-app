@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- 外部送信を止める設定。下のスクリプトを1文字でも直したら、script-srcのsha256も計算し直すこと -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VyMWNraa+6Mwj/6OZcPiiDRWmBauPSSZfMW9TACQxdk='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VDK5bcI9uvXbmbj+idk3Dma4zhDTYPrmSm3NFBBCJUQ='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>遅延再生カメラ</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -35,6 +35,7 @@ button[aria-pressed=true]{background:#fff;color:var(--deep)}
 #dly{flex:1 0 100%;display:flex;gap:10px;align-items:center}#bar #dly button{flex:0 0 54px}#bar #dly input{flex:1;height:46px}#sec2{flex:0 0 74px;text-align:center;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #bar button{flex:1 0 auto;padding:6px 9px;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}#bar input{flex:1 0 100%;height:34px}
 body.clean #bar{opacity:0;pointer-events:none}body.wide #tag,body.wide #say{display:none!important}#stage{isolation:isolate;touch-action:none}
+#frm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px dashed #fff;box-shadow:0 0 0 9999px #0007;pointer-events:none}body.clean #frm{display:none}
 #zm{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:10px;display:flex;gap:2px;background:#000a;border-radius:12px;padding:3px}
 #zm button{background:none;min-width:44px;min-height:44px;padding:0 6px;font-size:20px}#zm #z1{font-size:15px;min-width:54px;font-variant-numeric:tabular-nums}
 body.wide #zm{bottom:auto;top:max(10px,env(safe-area-inset-top));left:auto;right:max(10px,env(safe-area-inset-right))}body.clean #zm{display:none}
@@ -83,6 +84,7 @@ p{margin:0 0 14px}
 
 <div id="stage">
   <canvas id="view" width="960" height="540" aria-label="遅れて流れる映像"></canvas>
+  <div id="frm" hidden></div>
   <div id="wait"><span id="waitmsg">遅延再生まで</span><b id="count"></b></div>
   <video id="live" playsinline muted autoplay aria-label="いまの映像"></video>
   <div id="tag"></div>
@@ -98,7 +100,7 @@ p{margin:0 0 14px}
   <div class="row"><button class="main" id="hold">止めて見返す</button><button class="rec" data-rec>● 録画</button></div>
   <div class="row"><button id="cam">カメラ切替</button><button id="pip">小窓</button><button id="wide">全画面</button></div>
   <button id="openclips" hidden></button>
-  <select id="quality" aria-label="画質"><option value="640">画質：軽い</option><option value="960">画質：標準</option><option value="1280">画質：高い（30秒まで）</option><option value="1920">画質：最高 フルHD（10秒まで）</option></select>
+  <div class="row"><select id="quality" aria-label="画質"><option value="640">画質：軽い</option><option value="960">画質：標準</option><option value="1280">画質：高い（30秒まで）</option><option value="1920">画質：最高 フルHD（10秒まで）</option></select><button id="zrec" aria-pressed="false">録画もズーム</button></div>
   <div id="slow" style="font-size:14px;color:var(--soft)" hidden></div>
 </section>
 
@@ -135,7 +137,7 @@ p{margin:0 0 14px}
     <p id="err" role="alert" hidden></p>
     <button class="main" id="go">カメラを始める</button>
     <button id="openclips2" style="width:100%;margin-top:10px" hidden></button>
-    <p class="note">映像は外部へ送信しません。録画した動画は自動でこの端末に残り、7日たつと自動で消えます。<br><span id="ver" data-ver="20261217i">版：20261217i</span></p>
+    <p class="note">映像は外部へ送信しません。録画した動画は自動でこの端末に残り、7日たつと自動で消えます。<br><span id="ver" data-ver="20261217j">版：20261217j</span></p>
   </div>
 </div>
 
@@ -149,7 +151,7 @@ const GAP=1000/30;                      // 最大30コマ毎秒
 const Q={640:[60,10,.75,4e6,300],960:[60,10,.75,4e6,300],1280:[30,10,.85,5e6,300],1920:[10,5,.85,9e6,180]};
 const q=i=>(Q[S.quality]||Q[960])[i];
 const BUDGET=320e6;                     // ためる映像の目安（超えたら余分の古いコマから捨てる）
-const S={delay:5,quality:960,pip:true,face:'environment',auto:true};
+const S={delay:5,quality:960,pip:true,face:'environment',auto:true,zrec:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem('delaycam')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('delaycam',JSON.stringify(S))}catch(e){}};
 
@@ -162,8 +164,12 @@ const ZMAX=6; let Z=1,X=0,Y=0,mirrored=false,moved=false;
 function applyZoom(){
   const W=$('stage').clientWidth,H=$('stage').clientHeight,a=W/view.width,b=H/view.height;
   const k=(view.classList.contains('fill')?Math.max(a,b):Math.min(a,b))*Z;
-  const mx=Math.max(0,(view.width*k-W)/2),my=Math.max(0,(view.height*k-H)/2);
+  let mx=Math.max(0,(view.width*k-W)/2),my=Math.max(0,(view.height*k-H)/2);
   if(view.classList.contains('fill')&&Z===1){X=Y=0}
+  // 「録画もズーム」のときは、録画の枠を映像の端まで動かせるようにする
+  const fw=view.width*k/Z,fh=view.height*k/Z;
+  if(S.zrec){mx=Math.max(mx,fw*(Z-1)/2);my=Math.max(my,fh*(Z-1)/2)}
+  $('frm').hidden=!(S.zrec&&Z>1&&!review); $('frm').style.width=fw+'px'; $('frm').style.height=fh+'px';
   X=Math.max(-mx,Math.min(mx,X)); Y=Math.max(-my,Math.min(my,Y));
   view.style.transform=`translate(${X}px,${Y}px) scale(${mirrored?-Z:Z},${Z})`;
   $('z1').textContent=Z.toFixed(1)+'倍';
@@ -172,6 +178,8 @@ function zoomAt(z,px,py){               // 画面中央から(px,py)の点を動
   z=Math.max(1,Math.min(ZMAX,z)); X=px-(px-X)*z/Z; Y=py-(py-Y)*z/Z; Z=z; applyZoom();
 }
 function zoom1(){Z=1;X=Y=0;applyZoom()}
+$('zrec').onclick=()=>{S.zrec=!S.zrec;save();paint();applyZoom();
+  say(S.zrec?'拡大して見えている範囲を録画します。枠の外は残りません。':'拡大していても、全体を録画します。')};
 $('zin').onclick=()=>zoomAt(Z*1.4,0,0);
 $('zout').onclick=()=>zoomAt(Z/1.4<1.05?1:Z/1.4,0,0);
 $('z1').onclick=zoom1;
@@ -204,6 +212,20 @@ $('z1').onclick=zoom1;
   const zoomRO=new ResizeObserver(applyZoom); zoomRO.observe(st);
 }
 
+/* 録画する範囲：画面中央に見えている点を中心に、元の映像の1/Z */
+function aim(){
+  const W=$('stage').clientWidth,H=$('stage').clientHeight,a=W/view.width,b=H/view.height;
+  const k=(view.classList.contains('fill')?Math.max(a,b):Math.min(a,b))*Z,n=1/Z,lim=v=>Math.max(n/2,Math.min(1-n/2,v));
+  return {n,x:lim(.5+(mirrored?X:-X)/(view.width*k)),y:lim(.5-Y/(view.height*k))};
+}
+function drawRec(){
+  const v=rec.cv,vw=live.videoWidth,vh=live.videoHeight; if(!vw) return;
+  if(!review) rec.aim=aim();            // 見返している間の拡大は録画に入れない
+  const {n,x,y}=rec.aim,w=vw*n,h=vh*n,f=Math.min(v.width/w,v.height/h),dw=w*f,dh=h*f;
+  if(dw<v.width-1||dh<v.height-1) rec.cx.clearRect(0,0,v.width,v.height);
+  rec.cx.drawImage(live,vw*x-w/2,vh*y-h/2,w,h,(v.width-dw)/2,(v.height-dh)/2,dw,dh);
+}
+
 /* ---------- カメラ ---------- */
 async function openCam(){
   const id=++run;
@@ -222,7 +244,7 @@ async function openCam(){
 function reset(){frames=[];lastFrame=null;shownNo=reqNo}
 function pump(id){
   if(id!==run) return;
-  capture();
+  capture(); if(rec?.cv) drawRec();
   live.requestVideoFrameCallback?live.requestVideoFrameCallback(()=>pump(id)):requestAnimationFrame(()=>pump(id));
 }
 function capture(){
@@ -293,7 +315,7 @@ function paint(){
   for(const i of ['range','range2']){$(i).max=maxDelay();$(i).value=S.delay} put('sec',S.delay); put('sec2',S.delay+'秒遅れ');
   $('quality').value=S.quality;
   for(const b of $('chips').children) {b.setAttribute('aria-pressed',+b.dataset.s===S.delay);b.disabled=+b.dataset.s>maxDelay();b.style.opacity=b.disabled?.35:1}
-  $('pip').setAttribute('aria-pressed',S.pip); live.classList.toggle('off',!S.pip||!!review);
+  $('pip').setAttribute('aria-pressed',S.pip); $('zrec').setAttribute('aria-pressed',S.zrec); live.classList.toggle('off',!S.pip||!!review);
 }
 $('chips').innerHTML=[3,5,8,10,15,30].map(s=>`<button data-s="${s}">${s}秒</button>`).join('');
 $('chips').onclick=e=>{const s=e.target.dataset.s;if(s)setDelay(s)};
@@ -404,19 +426,24 @@ function say(t){if(isWide){held=t;return}$('say').textContent=t;$('say').hidden=
 function paintRec(){
   const t=rec?clock((performance.now()-rec.t0)/1000):'';
   for(const b of document.querySelectorAll('[data-rec]')){b.classList.toggle('on',!!rec);const s=rec?'■ 停止 '+t:'● 録画';if(b.textContent!==s)b.textContent=s}
-  $('tag').classList.toggle('rec',!!rec); $('cam').disabled=$('quality').disabled=!!rec; $('cam').style.opacity=rec?.45:1;
+  $('tag').classList.toggle('rec',!!rec); $('cam').disabled=$('quality').disabled=$('zrec').disabled=!!rec; $('cam').style.opacity=rec?.45:1;
   for(const i of ['openclips','openclips2']){$(i).hidden=!clips.length;put(i,'録画した動画を見る（'+clips.length+'本）')}
 }
 function startRec(){
   if(!window.MediaRecorder) return say('このブラウザは録画に対応していません。');
   if(!stream) return;
   const type=['video/mp4;codecs=avc1.42E01F','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
-  let m; const parts=[];
-  try{m=new MediaRecorder(stream,{...(type&&{mimeType:type}),videoBitsPerSecond:q(3)})}catch(e){return say('録画を始められませんでした。')}
-  const me={limit:q(4),m,t0:performance.now(),at:new Date()};
+  let m,src=stream,cv=null,cx=null; const parts=[];
+  if(S.zrec&&live.videoWidth){
+    cv=document.createElement('canvas');
+    if(cv.captureStream){cv.width=live.videoWidth;cv.height=live.videoHeight;cx=cv.getContext('2d',{alpha:false});src=cv.captureStream(30)}
+    else{cv=null;say('このブラウザではズームした録画ができないため、全体を録画します。')}
+  }
+  try{m=new MediaRecorder(src,{...(type&&{mimeType:type}),videoBitsPerSecond:q(3)})}catch(e){return say('録画を始められませんでした。')}
+  const me={limit:q(4),m,cv,cx,aim:aim(),t0:performance.now(),at:new Date()};
   m.ondataavailable=e=>{if(e.data?.size)parts.push(e.data)};
   m.onstop=()=>{
-    clearInterval(me.timer); if(rec===me) rec=null;
+    clearInterval(me.timer); if(cv) src.getTracks().forEach(t=>t.stop()); if(rec===me) rec=null;
     if(parts.length){
       const mime=(m.mimeType||type||'video/mp4').split(';')[0],blob=new Blob(parts,{type:mime});
       const a=me.at,z=n=>String(n).padStart(2,'0');
@@ -427,6 +454,7 @@ function startRec(){
     paintRec();
   };
   m.onerror=()=>stopRec();
+  if(cv){rec=me;drawRec();rec=null}
   try{m.start()}catch(e){return say('録画を始められませんでした。')}
   me.timer=setInterval(()=>{paintRec();if(performance.now()-me.t0>me.limit*1000){me.auto=true;stopRec()}},500);
   rec=me; paintRec();
@@ -481,11 +509,13 @@ function seekTo(pos){
 }
 $('hold').onclick=()=>{
   const list=frames.filter(f=>f.blob); if(list.length<2) return;
+  before={Z,X,Y};
   review={list,playing:false,speed:.5,pos:0};
   seekTo(performance.now()-S.delay*1000);
-  $('wait').hidden=true; $('ctl').hidden=true; $('rev').hidden=false; paint(); paintRev();
+  applyZoom(); $('wait').hidden=true; $('ctl').hidden=true; $('rev').hidden=false; paint(); paintRev();
 };
-$('back').onclick=()=>{review=null;$('rev').hidden=true;$('ctl').hidden=false;paint();paintRev()};
+let before=null;
+$('back').onclick=()=>{review=null;if(rec?.cv&&before)({Z,X,Y}=before);applyZoom();$('rev').hidden=true;$('ctl').hidden=false;paint();paintRev()};
 $('hold2').onclick=()=>$('hold').click();
 $('back2').onclick=()=>$('back').click();
 $('play2').onclick=()=>$('play').click();
