@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<!-- 外部送信を止める設定。下の<script>を1文字でも直したら、script-srcのsha256も計算し直すこと -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PwohusDqpMOr7dZMZcDS3ld3PxaetWBcjh2AQbm9l8Q='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<!-- 外部送信を止める設定。下のスクリプトを1文字でも直したら、script-srcのsha256も計算し直すこと -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iOynb6B0y2lxfhdLFW0IpfaDZ0SmoGIzpYch05VY8s8='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>遅延再生カメラ</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,6 +32,7 @@ button[aria-pressed=true]{background:#fff;color:var(--deep)}
 #wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#000;pointer-events:none}
 #wait b{font-size:clamp(90px,28vmin,220px);line-height:1;font-variant-numeric:tabular-nums}
 #bar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(620px,calc(100% - 24px));display:flex;flex-wrap:wrap;gap:8px;background:#000b;border-radius:14px;padding:8px}
+#dly{flex:1 0 100%;display:flex;gap:10px;align-items:center}#bar #dly button{flex:0 0 54px}#bar #dly input{flex:1;height:46px}#sec2{flex:0 0 74px;text-align:center;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #bar button{flex:1 0 auto;padding:6px 9px;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}#bar input{flex:1 0 100%;height:34px}
 body.clean #bar{opacity:0;pointer-events:none}body.wide #tag,body.wide #say{display:none!important}#stage{isolation:isolate}body.clean #stage{cursor:none}
 body.wide #live{opacity:0!important;pointer-events:none;width:2px!important;height:2px!important;border:0!important;z-index:-1}
@@ -82,7 +83,7 @@ p{margin:0 0 14px}
   <video id="live" playsinline muted autoplay aria-label="いまの映像"></video>
   <div id="tag"></div>
   <div id="say" role="status" hidden></div>
-  <div id="bar" hidden><button class="rec" data-rec>● 録画</button><button id="hold2">見返す</button><button id="play2" hidden>再生</button><button id="back2" hidden>戻る</button><button id="fill">余白なし</button><button id="shrink">閉じる</button></div>
+  <div id="bar" hidden><div id="dly"><button id="minus2" aria-label="1秒短く">−1</button><input type="range" id="range2" min="1" max="60" aria-label="遅れの秒数"><b id="sec2"></b><button id="plus2" aria-label="1秒長く">＋1</button></div><button class="rec" data-rec>● 録画</button><button id="hold2">見返す</button><button id="play2" hidden>再生</button><button id="back2" hidden>戻る</button><button id="fill">余白なし</button><button id="shrink">閉じる</button></div>
 </div>
 
 <section class="panel" id="ctl">
@@ -129,7 +130,7 @@ p{margin:0 0 14px}
     <p id="err" role="alert" hidden></p>
     <button class="main" id="go">カメラを始める</button>
     <button id="openclips2" style="width:100%;margin-top:10px" hidden></button>
-    <p class="note">映像は外部へ送信しません。録画した動画は自動でこの端末に残り、7日たつと自動で消えます。<br><span id="ver" data-ver="20261217g">版：20261217g</span></p>
+    <p class="note">映像は外部へ送信しません。録画した動画は自動でこの端末に残り、7日たつと自動で消えます。<br><span id="ver" data-ver="20261217h">版：20261217h</span></p>
   </div>
 </div>
 
@@ -237,16 +238,16 @@ function put(id,s){s=String(s);if($(id).textContent!==s)$(id).textContent=s}
 const maxDelay=()=>q(0);
 function setDelay(v){S.delay=Math.max(1,Math.min(maxDelay(),Math.round(+v)||5));paint();save()}
 function paint(){
-  $('range').max=maxDelay(); $('range').value=S.delay; put('sec',S.delay);
+  for(const i of ['range','range2']){$(i).max=maxDelay();$(i).value=S.delay} put('sec',S.delay); put('sec2',S.delay+'秒遅れ');
   $('quality').value=S.quality;
   for(const b of $('chips').children) {b.setAttribute('aria-pressed',+b.dataset.s===S.delay);b.disabled=+b.dataset.s>maxDelay();b.style.opacity=b.disabled?.35:1}
   $('pip').setAttribute('aria-pressed',S.pip); live.classList.toggle('off',!S.pip||!!review);
 }
 $('chips').innerHTML=[3,5,8,10,15,30].map(s=>`<button data-s="${s}">${s}秒</button>`).join('');
 $('chips').onclick=e=>{const s=e.target.dataset.s;if(s)setDelay(s)};
-$('range').oninput=e=>setDelay(e.target.value);
-$('minus').onclick=()=>setDelay(S.delay-1);
-$('plus').onclick=()=>setDelay(S.delay+1);
+$('range').oninput=$('range2').oninput=e=>setDelay(e.target.value);
+$('minus').onclick=$('minus2').onclick=()=>setDelay(S.delay-1);
+$('plus').onclick=$('plus2').onclick=()=>setDelay(S.delay+1);
 $('quality').onchange=async e=>{
   const hd=S.quality>1280; S.quality=+e.target.value; setDelay(S.delay); slowN=0;
   if(stream&&hd!==S.quality>1280){try{await openCam()}catch(x){fail(x)}}   // フルHDとの行き来はカメラを開き直す
@@ -417,7 +418,7 @@ $('shrink').onclick=()=>wide(false);
 $('speeds').innerHTML=[[.25,'1/4倍'],[.5,'1/2倍'],[1,'等倍']].map(([v,l])=>`<button data-v="${v}">${l}</button>`).join('');
 function paintRev(){
   put('play',review?.playing?'一時停止':'再生'); put('play2',review?.playing?'一時停止':'再生');
-  $('hold2').hidden=!!review; $('play2').hidden=$('back2').hidden=!review; $('seek').hidden=isWide&&!review; if(isWide)wake();
+  $('hold2').hidden=$('dly').hidden=!!review; $('play2').hidden=$('back2').hidden=!review; $('seek').hidden=isWide&&!review; if(isWide)wake();
   for(const b of $('speeds').children) b.setAttribute('aria-pressed',+b.dataset.v===review?.speed);
 }
 function seekTo(pos){
