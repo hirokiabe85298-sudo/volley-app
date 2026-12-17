@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- 外部送信を止める設定。下のスクリプトを1文字でも直したら、script-srcのsha256も計算し直すこと -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iOynb6B0y2lxfhdLFW0IpfaDZ0SmoGIzpYch05VY8s8='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VyMWNraa+6Mwj/6OZcPiiDRWmBauPSSZfMW9TACQxdk='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>遅延再生カメラ</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -34,7 +34,11 @@ button[aria-pressed=true]{background:#fff;color:var(--deep)}
 #bar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(620px,calc(100% - 24px));display:flex;flex-wrap:wrap;gap:8px;background:#000b;border-radius:14px;padding:8px}
 #dly{flex:1 0 100%;display:flex;gap:10px;align-items:center}#bar #dly button{flex:0 0 54px}#bar #dly input{flex:1;height:46px}#sec2{flex:0 0 74px;text-align:center;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #bar button{flex:1 0 auto;padding:6px 9px;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}#bar input{flex:1 0 100%;height:34px}
-body.clean #bar{opacity:0;pointer-events:none}body.wide #tag,body.wide #say{display:none!important}#stage{isolation:isolate}body.clean #stage{cursor:none}
+body.clean #bar{opacity:0;pointer-events:none}body.wide #tag,body.wide #say{display:none!important}#stage{isolation:isolate;touch-action:none}
+#zm{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:10px;display:flex;gap:2px;background:#000a;border-radius:12px;padding:3px}
+#zm button{background:none;min-width:44px;min-height:44px;padding:0 6px;font-size:20px}#zm #z1{font-size:15px;min-width:54px;font-variant-numeric:tabular-nums}
+body.wide #zm{bottom:auto;top:max(10px,env(safe-area-inset-top));left:auto;right:max(10px,env(safe-area-inset-right))}body.clean #zm{display:none}
+body.clean #stage{cursor:none}
 body.wide #live{opacity:0!important;pointer-events:none;width:2px!important;height:2px!important;border:0!important;z-index:-1}
 #view.fill{object-fit:cover}
 #tag.rec::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:#ff3b30;margin-right:8px}
@@ -82,6 +86,7 @@ p{margin:0 0 14px}
   <div id="wait"><span id="waitmsg">遅延再生まで</span><b id="count"></b></div>
   <video id="live" playsinline muted autoplay aria-label="いまの映像"></video>
   <div id="tag"></div>
+  <div id="zm"><button id="zout" aria-label="縮小">−</button><button id="z1" aria-label="等倍に戻す">1.0倍</button><button id="zin" aria-label="拡大">＋</button></div>
   <div id="say" role="status" hidden></div>
   <div id="bar" hidden><div id="dly"><button id="minus2" aria-label="1秒短く">−1</button><input type="range" id="range2" min="1" max="60" aria-label="遅れの秒数"><b id="sec2"></b><button id="plus2" aria-label="1秒長く">＋1</button></div><button class="rec" data-rec>● 録画</button><button id="hold2">見返す</button><button id="play2" hidden>再生</button><button id="back2" hidden>戻る</button><button id="fill">余白なし</button><button id="shrink">閉じる</button></div>
 </div>
@@ -130,7 +135,7 @@ p{margin:0 0 14px}
     <p id="err" role="alert" hidden></p>
     <button class="main" id="go">カメラを始める</button>
     <button id="openclips2" style="width:100%;margin-top:10px" hidden></button>
-    <p class="note">映像は外部へ送信しません。録画した動画は自動でこの端末に残り、7日たつと自動で消えます。<br><span id="ver" data-ver="20261217h">版：20261217h</span></p>
+    <p class="note">映像は外部へ送信しません。録画した動画は自動でこの端末に残り、7日たつと自動で消えます。<br><span id="ver" data-ver="20261217i">版：20261217i</span></p>
   </div>
 </div>
 
@@ -152,6 +157,53 @@ let frames=[],stream=null,run=0,lastGrab=0,encoding=0;
 let review=null;                        // {list,pos(ms),playing,speed}
 let reqNo=0,shownNo=0,decoding=0,lastFrame=null,lock=null,lastTick=0;
 
+/* ---------- 拡大（表示だけ。録画は全体を録る） ---------- */
+const ZMAX=6; let Z=1,X=0,Y=0,mirrored=false,moved=false;
+function applyZoom(){
+  const W=$('stage').clientWidth,H=$('stage').clientHeight,a=W/view.width,b=H/view.height;
+  const k=(view.classList.contains('fill')?Math.max(a,b):Math.min(a,b))*Z;
+  const mx=Math.max(0,(view.width*k-W)/2),my=Math.max(0,(view.height*k-H)/2);
+  if(view.classList.contains('fill')&&Z===1){X=Y=0}
+  X=Math.max(-mx,Math.min(mx,X)); Y=Math.max(-my,Math.min(my,Y));
+  view.style.transform=`translate(${X}px,${Y}px) scale(${mirrored?-Z:Z},${Z})`;
+  $('z1').textContent=Z.toFixed(1)+'倍';
+}
+function zoomAt(z,px,py){               // 画面中央から(px,py)の点を動かさずに拡大する
+  z=Math.max(1,Math.min(ZMAX,z)); X=px-(px-X)*z/Z; Y=py-(py-Y)*z/Z; Z=z; applyZoom();
+}
+function zoom1(){Z=1;X=Y=0;applyZoom()}
+$('zin').onclick=()=>zoomAt(Z*1.4,0,0);
+$('zout').onclick=()=>zoomAt(Z/1.4<1.05?1:Z/1.4,0,0);
+$('z1').onclick=zoom1;
+{
+  const st=$('stage'),pts=new Map(); let sx=0,sy=0,tap=null;
+  const pos=e=>{const b=st.getBoundingClientRect();return{x:e.clientX-b.left-b.width/2,y:e.clientY-b.top-b.height/2}};
+  const mid=()=>{const a=[...pts.values()];return a.length<2?{...a[0],d:0}:{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}};
+  st.addEventListener('pointerdown',e=>{
+    if(e.target.closest('button,input')||pts.size>1||(e.pointerType==='mouse'&&e.button)) return;
+    const p=pos(e); if(!pts.size){moved=false;sx=p.x;sy=p.y}else moved=true;
+    pts.set(e.pointerId,p); try{st.setPointerCapture(e.pointerId)}catch(x){}
+  });
+  st.addEventListener('pointermove',e=>{
+    if(!pts.has(e.pointerId)) return;
+    const a=mid(); pts.set(e.pointerId,pos(e)); const b=mid();
+    if(!moved&&Math.hypot(b.x-sx,b.y-sy)<8) return;
+    moved=true; X+=b.x-a.x; Y+=b.y-a.y;
+    if(a.d>0&&b.d>0) zoomAt(Z*b.d/a.d,b.x,b.y); else applyZoom();
+  });
+  const up=e=>{
+    if(!pts.delete(e.pointerId)||pts.size||e.type!=='pointerup') return;
+    if(moved){tap=null;return}
+    const p=pos(e),t=performance.now();
+    if(tap&&t-tap.t<320&&Math.hypot(p.x-tap.x,p.y-tap.y)<40){tap=null;Z>1?zoom1():zoomAt(2.5,p.x,p.y)}   // 2回続けて触る
+    else tap={t,...p};
+  };
+  st.addEventListener('pointerup',up); st.addEventListener('pointercancel',up);
+  st.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);zoomAt(Z*Math.exp(-e.deltaY*.002),p.x,p.y)},{passive:false});
+  for(const n of ['gesturestart','gesturechange']) document.addEventListener(n,e=>e.preventDefault());   // ページ自体の拡大を防ぐ
+  const zoomRO=new ResizeObserver(applyZoom); zoomRO.observe(st);
+}
+
 /* ---------- カメラ ---------- */
 async function openCam(){
   const id=++run;
@@ -163,7 +215,7 @@ async function openCam(){
   stream=st; live.srcObject=st;
   const f=st.getVideoTracks()[0].getSettings().facingMode;
   const mirror=(f||S.face)==='user';
-  view.classList.toggle('flip',mirror); live.classList.toggle('flip',mirror);
+  mirrored=mirror; zoom1(); live.classList.toggle('flip',mirror);
   try{await live.play()}catch(e){}
   pump(id); stayAwake();
 }
@@ -203,7 +255,7 @@ async function show(f){
     const im=await createImageBitmap(f.blob);
     if(no>shownNo){
       shownNo=no;
-      if(view.width!==im.width||view.height!==im.height){view.width=im.width;view.height=im.height}
+      if(view.width!==im.width||view.height!==im.height){view.width=im.width;view.height=im.height;applyZoom()}
       ctx.drawImage(im,0,0);
     }
     im.close();
@@ -281,7 +333,7 @@ function wide(on){
   }else{
     clean(false); clearTimeout(barTimer);
     if(held){const t=held;held='';say(t)}
-    view.classList.remove('fill'); $('fill').setAttribute('aria-pressed',false);
+    view.classList.remove('fill'); applyZoom(); $('fill').setAttribute('aria-pressed',false);
     if(fsEl()) try{Promise.resolve((document.exitFullscreen||document.webkitExitFullscreen).call(document)).catch(()=>{})}catch(e){}
   }
 }
@@ -292,10 +344,11 @@ for(const n of ['fullscreenchange','webkitfullscreenchange']) document.addEventL
   entered=false;
 });
 $('wide').onclick=$('wide2').onclick=()=>wide(true);
-$('fill').onclick=()=>$('fill').setAttribute('aria-pressed',view.classList.toggle('fill'));
+$('fill').onclick=()=>{$('fill').setAttribute('aria-pressed',view.classList.toggle('fill'));applyZoom()};
 $('stage').addEventListener('click',e=>{
   if(!isWide) return;
-  if(e.target.closest('#bar')) return wake();
+  if(e.target.closest('#bar,#zm')) return wake();
+  if(moved) return;                     // 拡大・移動のあとは操作ボタンを出さない
   document.body.classList.contains('clean')?wake():clean(true);
 });
 $('bar').addEventListener('input',wake);
