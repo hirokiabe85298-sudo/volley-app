@@ -2,6 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<!-- 外部送信を止める設定。下の<script>を1文字でも直したら、script-srcのsha256も計算し直すこと -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PwohusDqpMOr7dZMZcDS3ld3PxaetWBcjh2AQbm9l8Q='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>遅延再生カメラ</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -127,7 +129,7 @@ p{margin:0 0 14px}
     <p id="err" role="alert" hidden></p>
     <button class="main" id="go">カメラを始める</button>
     <button id="openclips2" style="width:100%;margin-top:10px" hidden></button>
-    <p class="note">映像は外部へ送信しません。録画した動画は、自動でこの端末に残ります。<br><span id="ver" data-ver="20261217f">版：20261217f</span></p>
+    <p class="note">映像は外部へ送信しません。録画した動画は自動でこの端末に残り、7日たつと自動で消えます。<br><span id="ver" data-ver="20261217g">版：20261217g</span></p>
   </div>
 </div>
 
@@ -312,9 +314,16 @@ const drop=async c=>{try{await store('readwrite',o=>o.delete(c.id))}catch(e){}UR
 async function loadClips(){
   try{
     for(const c of await store('readonly',o=>o.getAll())) if(!clips.some(x=>x.id===c.id)) clips.push({...c,kept:true,url:URL.createObjectURL(c.blob)});
-    clips.sort((a,b)=>b.id-a.id); paintRec();
+    clips.sort((a,b)=>b.id-a.id); await expire(); paintRec();
   }catch(e){}
 }
+const DAYS=7,DAY=864e5;                 // アプリの中の録画は7日で消す（写真アプリなどへ出した分には影響しない）
+async function expire(){
+  const old=clips.filter(c=>Date.now()-c.id>=DAYS*DAY);
+  for(const c of old) await drop(c);
+  if(old.length){paintRec();if(!$('clips').hidden)clips.length?paintClips():$('closeclips').click()}
+}
+const left=c=>{const ms=DAYS*DAY-(Date.now()-c.id);return ms<DAY?'24時間以内に自動削除':'あと'+Math.ceil(ms/DAY)+'日で自動削除'};
 async function marked(list){for(const c of list){c.saved=true;if(c.kept)await keep(c)}if(!$('clips').hidden)paintClips()}
 function download(c){const a=document.createElement('a');a.href=c.url;a.download=c.name;document.body.append(a);a.click();a.remove()}
 async function saveOut(list){            // 写真アプリ・ダウンロードへ出す。'ok'／'cancel'／'ng'
@@ -376,17 +385,17 @@ function confirmTap(b,label,ask,f){b.onclick=()=>{
   delete b.dataset.ok;b.textContent=label;f()}}
 const after=r=>{if(r==='ng')put('keepnote','保存画面を出せませんでした。もう一度「保存」を押してください。')};
 function paintClips(){
-  const left=clips.filter(c=>!c.saved),loose=clips.filter(c=>!c.kept).length,mb=clips.reduce((n,c)=>n+c.blob.size,0)/1e6;
+  const todo=clips.filter(c=>!c.saved),loose=clips.filter(c=>!c.kept).length,mb=clips.reduce((n,c)=>n+c.blob.size,0)/1e6;
   put('keepnote',loose?loose+'本は自動で残せていません。ページを閉じる前に保存してください。':
-    '合計 '+mb.toFixed(0)+'MB。このアプリの中に残っています。'+(IOS?'ただし、しばらく使わないと端末の都合で消えることがあります。大事な動画は写真に保存してください。':''));
+    '合計 '+mb.toFixed(0)+'MB。録画から7日たつと自動で消えます。残したい動画は'+(IOS?'写真に保存してください。端末の都合で、7日より早く消えることもあります。':'「保存」を押してください。'));
   $('autorow').style.display=IOS?'flex':'none'; $('auto').checked=S.auto;
-  put('saveall',(IOS?'まとめて写真へ保存':'まとめて保存')+'（'+left.length+'本）'); $('saveall').hidden=!left.length;
+  put('saveall',(IOS?'まとめて写真へ保存':'まとめて保存')+'（'+todo.length+'本）'); $('saveall').hidden=!todo.length;
   $('delsaved').hidden=!clips.some(c=>c.saved);
   $('list').replaceChildren(...clips.map(c=>{
     const d=document.createElement('div');
     d.innerHTML='<video controls playsinline muted preload="metadata"></video><p></p><div class="row"><button class="main"></button><button>削除</button></div>';
     d.querySelector('video').src=c.url+'#t=0.1';
-    d.querySelector('p').textContent=c.at.toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'　長さ '+clock(c.len)+'　'+(c.blob.size/1e6).toFixed(1)+'MB'+(c.saved?'　保存ずみ':'');
+    d.querySelector('p').textContent=c.at.toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'　長さ '+clock(c.len)+'　'+(c.blob.size/1e6).toFixed(1)+'MB'+(c.saved?'　保存ずみ':'')+'　'+left(c);
     const [sv,del]=d.querySelectorAll('button');
     sv.textContent=IOS?'写真へ保存':'保存'; sv.onclick=async()=>after(await saveOut([c]));
     confirmTap(del,'削除','本当に削除する',async()=>{await drop(c);shut()});
@@ -397,7 +406,8 @@ function shut(){paintRec();clips.length?paintClips():$('closeclips').click()}
 $('saveall').onclick=async()=>after(await saveOut(clips.filter(c=>!c.saved)));
 confirmTap($('delsaved'),'保存ずみを消す','本当に消す',async()=>{for(const c of clips.filter(c=>c.saved))await drop(c);shut()});
 $('auto').onchange=e=>{S.auto=e.target.checked;save()};
-loadClips();
+loadClips(); setInterval(expire,6e5);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)expire()});
 $('openclips').onclick=$('openclips2').onclick=()=>{paintClips();$('clips').hidden=false};
 $('closeclips').onclick=()=>{$('clips').hidden=true;$('list').replaceChildren();live.play().catch(()=>{})};
 addEventListener('beforeunload',e=>{if(rec||clips.some(c=>!c.saved&&!c.kept)){e.preventDefault();e.returnValue=''}});
