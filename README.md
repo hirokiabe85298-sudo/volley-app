@@ -43,5 +43,6 @@
 
 大学入学共通テストの対策版（20科目、英語リスニングつき）。採用試験ドリルとは別の独立した本体で、`common/` は使っていません。
 - `kyotsu/index.html` … 画面と動き　`kyotsu/q.js` … 問題データ（各科目の末尾に足す。idは科目内の連番なので途中に挿入しない）
+- `kyotsu/m.js` … 本番モードの構成（PAPERS）と数学の誘導形式の大問（MS）。q.js に新しい単元名を足したら PAPERS にも加える
 - `kyotsu/audio/*.mp3` … 端末の英語音声が使えないときの予備の音声
 配信URL: https://hirokiabe85298-sudo.github.io/volley-app/kyotsu/

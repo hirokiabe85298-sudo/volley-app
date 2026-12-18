@@ -1,6 +1,6 @@
 /* 共通テストドリル：オフライン用。つながるときは最新を取りに行き、つながらないときは保存した分を使う。音声ファイルは対象外 */
 const C='kyotsu-v1';
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','q.js'])).catch(()=>{}))});
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','q.js','m.js'])).catch(()=>{}))});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
   const r=e.request,u=new URL(r.url);if(r.method!=='GET'||r.headers.has('range')||/\.mp3$/.test(u.pathname))return;
