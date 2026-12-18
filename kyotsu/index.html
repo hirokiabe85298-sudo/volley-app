@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>共通テストドリル</title>
+<meta name="claude:search" content="大学入学共通テストの対策アプリ。受験科目を選ぶと、試験日までのカウントダウンと今日のセットが出る。英語リスニングを含む20科目の4択問題、数字が毎回変わる数学のマーク式問題、忘れたころの復習、時間制限つきテスト、過去問の得点記録がある。青いマークシート風の学習ドリル。">
+<meta name="description" content="大学入学共通テストの対策ドリル。20科目の問題、英語リスニング、復習、過去問の得点記録。">
+<meta name="theme-color" content="#2743d2">
+<meta name="apple-mobile-web-app-title" content="共通テスト">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10131f);--ink:light-dark(#161a2b,#eceefa);--mute:light-dark(#565c78,#a5abc8);--mk:light-dark(#2743d2,#8fa2ff);--on:light-dark(#fff,#10131f);--mk2:light-dark(#e8ecff,#1d2444);--line:light-dark(#bcc6f7,#37427a);--ng:light-dark(#d2372b,#ff8a7d);--ngb:light-dark(#fdebe8,#351b1c);--pen:light-dark(#1f2333,#eceefa);--card:light-dark(#fff,#171b2d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "BIZ UDPGothic",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Zen Kaku Gothic New",sans-serif;line-height:1.25;margin:0;text-wrap:balance}h2{font-size:21px;margin:32px 0 10px}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--mk)}
+:focus-visible{outline:3px solid var(--mk);outline-offset:2px}[hidden]{display:none!important}
+.w{max-width:760px;margin:0 auto;padding-inline:max(4vw,16px)}main{padding-bottom:56px}
+.b{min-height:48px;border-radius:12px;border:2px solid var(--mk);background:none;padding:8px 18px;font-weight:700;color:var(--mk)}.b.p{background:var(--mk);color:var(--on)}.b:disabled{opacity:.4;cursor:default}
+.n{font-size:13.5px;color:var(--mute);margin:6px 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{min-height:44px;border:2px solid var(--line);border-radius:999px;background:none;padding:4px 14px;font-weight:700}.chip[aria-pressed=true]{background:var(--mk);border-color:var(--mk);color:var(--on)}
+input,select,textarea{min-height:48px;border:2px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--card);font-size:16px;max-width:100%}
+.bar{height:10px;border-radius:5px;background:var(--mk2);overflow:hidden}.bar i{display:block;height:100%;background:var(--mk)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--mk);color:var(--on)}
+header .w{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px}h1{font-size:20px}
+#streak{font-size:14px;font-weight:700;white-space:nowrap}
+nav{background:var(--bg);border-bottom:2px solid var(--line)}nav .w{display:flex;min-height:0}
+nav button{flex:1;min-height:48px;border:0;border-bottom:4px solid transparent;background:none;font-weight:700;color:var(--mute);padding:0}nav button[aria-current=page]{color:var(--mk);border-color:var(--mk)}
+</style>
+<header><div class="w"><h1>共通テストドリル</h1><span id="streak"></span></div>
+<nav id="nav"><div class="w"><button type="button" data-v="today">今日</button><button type="button" data-v="subj">科目</button><button type="button" data-v="log">記録</button><button type="button" data-v="exam">本番</button><button type="button" data-v="set">設定</button></div></nav></header>
+
+<style>
+.hero{background:var(--mk2);padding:22px 0 24px}
+.cd{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}.cd p{margin:0}
+.cd b{font:900 clamp(56px,17vw,88px)/.95 "Zen Kaku Gothic New",sans-serif;color:var(--mk);white-space:nowrap}.cd b small{font-size:20px;margin-left:4px}
+.sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));gap:8px 4px;margin:18px 0 0}
+.sheet i{font:700 13px/1 "BIZ UDPGothic",sans-serif;height:36px;width:26px;justify-self:center;border:2px solid var(--mk);border-radius:50%;display:grid;place-items:center;color:var(--mk);background:var(--bg)}
+.sheet i.f{background:var(--pen);border-color:var(--pen);color:var(--bg)}.sheet i.m{border-color:var(--line);color:var(--mute);background:none}.sheet i.t{outline:3px solid var(--ng);outline-offset:1px}.sheet i.x{background:var(--ng);border-color:var(--ng);color:var(--on)}
+.go{margin:24px 0 0}.go .b{width:100%;min-height:60px;font-size:18px;margin-top:12px}
+.adv{margin:26px 0 0;border-top:2px solid var(--line);padding-top:14px}.adv p{margin:4px 0 0}
+</style>
+<main id="today">
+<div class="hero"><div class="w"><div class="cd"><div><p id="cdL">共通テスト1日目まで</p><h2 id="cdD" style="margin:2px 0 0"></h2></div><b id="cdN"></b></div><div class="sheet" id="sheet" aria-hidden="true"></div><p class="n" id="sheetN">数字は試験までの日数。問題を解いた日は黒くぬられます。</p></div></div>
+<div class="w">
+<section id="first" hidden><h2>受験する科目を選ぼう</h2><p class="n">選んだ科目から「今日のセット」が作られます。あとから設定で変えられます。</p><div class="row" id="pick1"></div></section>
+<section class="go"><h3 id="goT"></h3><div class="bar" style="margin-top:8px"><i id="goB"></i></div><p class="n" id="goS"></p><button class="b p" type="button" id="goDaily">今日のセットを始める</button><button class="b" type="button" id="goWeak" style="min-height:48px;font-size:16px"></button></section>
+<section class="adv"><h3 id="advT"></h3><p id="advP"></p></section>
+</div></main>
+
+<style>
+.s{display:grid;grid-template-columns:minmax(0,1fr) 4.5em;gap:2px 12px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:12px 2px;align-items:center}.s .bar{grid-column:1/-1}.s span{text-align:right;font-size:14px;color:var(--mute)}
+.grp{margin:22px 0 0;font-size:15px;color:var(--mk)}
+.un{padding:12px 0 18px;border-bottom:1px solid var(--line)}.un .row+.row{margin-top:10px}
+</style>
+<main id="subj" class="w" hidden><h2>科目別に解く</h2><p class="n">科目を押すと、単元と解き方を選べます。棒は正解できた問題の割合です。</p><div id="sl"></div>
+</main>
+
+<style>
+.st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:24px 0 0}.st b{display:block;font:900 clamp(26px,8vw,40px)/1.1 "Zen Kaku Gothic New",sans-serif;color:var(--mk)}.st span{font-size:13.5px;color:var(--mute)}
+#pf{display:grid;grid-template-columns:1fr 1fr;gap:10px}#pf label{font-size:14px}#pf input,#pf select{display:block;width:100%}#pf .b{grid-column:1/-1}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:0 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.pr .bar{grid-column:1/-1}.pr small{color:var(--mute);display:block}.pr button{border:0;background:none;min-height:44px;color:var(--mute);font-size:14px}
+</style>
+<main id="log" class="w" hidden><div class="st" id="st"></div>
+<h2>過去問・模試の得点</h2><form id="pf"><label>科目<select id="pS"></select></label><label>得点<input id="pP" type="number" inputmode="numeric" min="0" max="200" required></label><label style="grid-column:1/-1">テスト名<input id="pL" maxlength="30" placeholder="例：2026年度 本試験" required></label><button class="b p">記録する</button></form><p class="n" id="pM" role="status"></p><div id="pl"></div></main>
+
+<style>
+.tt{width:100%;border-collapse:collapse;font-size:15px}.tt td,.tt th{padding:9px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.tt td:first-child{white-space:nowrap;font-weight:700;color:var(--mk);width:7.5em}
+.tips li{margin:6px 0}
+</style>
+<main id="exam" class="w" hidden><h2>2027年度の時間割</h2><h3 class="grp">1日目　1月16日（土）</h3><table class="tt"><tr><td>9:30–11:40</td><td>地理歴史・公民（2科目）<br>1科目だけの人は 10:40–11:40</td></tr><tr><td>13:00–14:30</td><td>国語（90分）</td></tr><tr><td>15:20–16:40</td><td>英語リーディング（80分）</td></tr><tr><td>17:20–18:20</td><td>英語リスニング（解答30分）</td></tr></table>
+<h3 class="grp">2日目　1月17日（日）</h3><table class="tt"><tr><td>9:30–11:40</td><td>理科（2科目）<br>1科目だけの人は 10:40–11:40</td></tr><tr><td>13:00–14:10</td><td>数学①　数学Ⅰ・A など（70分）</td></tr><tr><td>15:00–16:10</td><td>数学②　数学Ⅱ・B・C（70分）</td></tr><tr><td>17:00–18:00</td><td>情報（60分）</td></tr></table>
+<p class="n">追試験は1月23日（土）・24日（日）。集合時刻や持ち物は、必ず受験票と受験上の注意で確認しよう。</p>
+<h2>時間を残す解き方</h2><ul class="tips"><li><b>数学：</b>1問で3分手が止まったら次へ。大問の前半だけを全部取ってから戻る。</li><li><b>英語：</b>先に設問を読み、探す情報を決めてから本文へ。</li><li><b>リスニング：</b>第1・2問は2回、第3問からは1回しか流れない。音声の前に設問を読み、聞き取ることを決めておく。</li><li><b>国語：</b>解く順番を決めておく。選択肢は「本文にない」「言い過ぎ」で消す。</li><li><b>地歴公民・理科：</b>資料問題は、題名・単位・年を最初に見る。</li><li><b>情報：</b>プログラムは変数の表を書いて1行ずつ追う。</li><li><b>全科目：</b>飛ばした問題の番号に印をつけ、マークのずれを大問ごとに確かめる。</li></ul>
+<h2>過去問を解く</h2><p>本番の形に慣れるには過去問が一番です。問題と正解は<a href="https://www.dnc.ac.jp/" target="_blank" rel="noopener">大学入試センターのサイト</a>で公開されています。解いたら「記録」に得点を残そう。</p></main>
+
+<main id="set" class="w" hidden><h2>受験する科目</h2><div class="row" id="pick2"></div><h2>1日の問題数</h2><div class="row" id="gl"></div>
+<h2>試験日（1日目）</h2><div class="row"><input type="date" id="dt" aria-label="試験日"><button class="b" type="button" id="dtS">保存</button></div><p class="n">2027年度は1月16日。1・2年生は自分の受ける年の日付に変えよう。</p>
+<h2>データの引き継ぎ</h2><p class="n">記録はこの端末のブラウザだけに保存されます。機種変更の前や、念のためのバックアップに、コードをコピーして保存しておこう。</p><textarea id="bk" rows="4" style="width:100%;word-break:break-all" aria-label="引き継ぎコード" placeholder="復元するときは、ここにコードを貼り付ける"></textarea><div class="row" style="margin-top:8px"><button class="b p" type="button" id="bkM">コードを作ってコピー</button><button class="b" type="button" id="bkL">コードから復元</button></div><p class="n" id="bkN" role="status"></p>
+<h2>記録を消す</h2><button class="b" type="button" id="rs">すべての記録を消す</button></main>
+
+<style>
+.qh{display:flex;justify-content:space-between;gap:10px;padding:16px 0 8px;font-size:14px;color:var(--mute);font-weight:700}
+#qt{font-variant-numeric:tabular-nums;color:var(--ink)}
+.pg{background:var(--mk2);border-radius:12px;padding:14px 16px;margin:16px 0 0;white-space:pre-wrap;font-size:15.5px}.code{font-family:ui-monospace,Menlo,monospace;font-size:13.5px;display:block;overflow-x:auto;white-space:pre}
+.dt{border-collapse:collapse;white-space:normal}.dt td,.dt th{border:1px solid var(--line);padding:4px 12px}
+.ls .row{margin-top:16px}.ls .b{min-width:190px}.sp{white-space:normal}.sp p{margin:0 0 8px}
+.q{font-size:17.5px;margin:18px 0}.q.m{line-height:2.3}
+.bx{display:inline-block;border:2px solid var(--mk);padding:0 7px;line-height:1.6;font-weight:700;color:var(--mk);margin:0 2px;background:var(--bg);letter-spacing:.1em}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.5}.fr i{font-style:normal;padding:2px 4px}.fr i+i{border-top:2px solid var(--ink)}
+.c{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:left;border:2px solid var(--line);border-radius:12px;background:none;min-height:56px;padding:7px 12px 7px 10px;margin-bottom:8px}.c:disabled{cursor:default;color:var(--ink)}
+.o{width:28px;height:38px;border:2px solid var(--mk);border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--mk);justify-self:center}.c.s1{border-color:var(--pen)}.s1 .o{background:var(--pen);border-color:var(--pen);color:var(--bg)}.c.ok{border-color:var(--mk);background:var(--mk2)}.c.no{border-color:var(--ng);background:var(--ngb)}
+.an{display:flex;flex-wrap:wrap;gap:6px}.an button{width:48px;min-height:64px;border:2px solid var(--line);border-radius:10px;background:none;font-weight:700;font-size:20px;line-height:1.2;padding:4px 0}.an small{display:block;font-size:13px;color:var(--mk)}.an .cur{border-color:var(--mk);box-shadow:inset 0 0 0 1px var(--mk)}.an .no{border-color:var(--ng);background:var(--ngb)}.an .ok{border-color:var(--mk);background:var(--mk2)}
+.kp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:14px 0}.kp button{height:54px;border:2px solid var(--mk);border-radius:27px;background:none;color:var(--mk);font-weight:700;font-size:18px;padding:0}
+.fb{border-radius:12px;padding:14px 16px;background:var(--mk2);margin:14px 0}.fb.bad{background:var(--ngb)}.fb h3{font-size:21px;color:var(--mk)}.fb.bad h3{color:var(--ng)}.fb p{margin:6px 0 0}
+.qn{display:flex;justify-content:space-between;gap:10px;margin-top:16px}.qn .p{flex:1}
+</style>
+<main id="quiz" class="w" hidden><div class="qh"><span id="qf"></span><span id="qt"></span><span id="qc"></span></div><div class="bar" style="height:6px"><i id="qp"></i></div><div id="qb"></div><div class="qn"><button class="b" type="button" id="qx">中断</button><button class="b p" type="button" id="qnx">次へ</button></div></main>
+
+<style>
+.sc{font:900 clamp(60px,20vw,104px)/1 "Zen Kaku Gothic New",sans-serif;color:var(--mk)}.sc small{font-size:24px;color:var(--mute)}
+details{border-bottom:1px solid var(--line);padding:10px 0}summary{cursor:pointer;min-height:32px}summary b{color:var(--mk);margin-right:8px}summary b.x{color:var(--ng)}
+</style>
+<main id="res" class="w" hidden><h2 id="rt"></h2><div class="sc" id="rs1"></div><p id="rm"></p><div class="row"><button class="b p" type="button" id="rA">もう一度</button><button class="b" type="button" id="rH">ホームへ</button></div><h2>答え合わせ</h2><div id="rl"></div></main>
+
+<script src="q.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),KEY="kyotsu-drill-v1",SN=Object.fromEntries(SUBJ.map(s=>[s[0],s]));
+const ds=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),today=()=>ds(new Date()),pd=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)},add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)},gap=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const DEF=()=>({exam:"2027-01-16",goal:10,subj:[],rec:{},days:{},past:[]});
+const obj=v=>v&&typeof v==="object"&&!Array.isArray(v),ND=/^\d{4}-\d\d-\d\d$/;
+function clean(o){const d=DEF();if(!obj(o))return d;if(ND.test(o.exam))d.exam=o.exam;if([5,10,20,30].includes(o.goal))d.goal=o.goal;if(Array.isArray(o.subj))d.subj=o.subj.filter(s=>SN[s]);
+if(obj(o.rec))for(const k in o.rec){const r=o.rec[k];if(obj(r))d.rec[k]={n:+r.n||0,ok:+r.ok||0,box:Math.min(4,Math.max(0,+r.box||0)),due:ND.test(r.due)?r.due:today()}}
+if(obj(o.days))for(const k in o.days)if(ND.test(k))d.days[k]=+o.days[k]||0;
+if(Array.isArray(o.past))d.past=o.past.filter(p=>obj(p)&&SN[p.s]&&ND.test(p.d)).map(p=>({d:p.d,s:p.s,l:String(p.l).slice(0,30),p:+p.p||0}));return d}
+let D;try{D=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){D=DEF()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
+const ALL=[...Q,...G],of=s=>ALL.filter(q=>q.s===s),byId=Object.fromEntries(ALL.map(q=>[q.id,q]));
+const due=()=>ALL.filter(q=>D.subj.includes(q.s)&&D.rec[q.id]&&D.rec[q.id].due<=today());
+const weak=()=>ALL.filter(q=>D.rec[q.id]&&D.rec[q.id].box===0);
+
+let view="today";
+function show(v){view=v;for(const m of document.querySelectorAll("main"))m.hidden=m.id!==v;const z=v==="quiz";$("nav").hidden=z;for(const b of $("nav").querySelectorAll("button"))b.dataset.v===v?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current");({today:rToday,subj:rSubj,log:rLog,set:rSet}[v]||(()=>{}))();streak();scrollTo(0,0)}
+function streakN(){let d=today(),n=0;if(!D.days[d])d=add(d,-1);while(D.days[d]){n++;d=add(d,-1)}return n}
+function streak(){const n=streakN();$("streak").textContent=n?n+"日連続":""}
+function chips(el,after){el.innerHTML=SUBJ.map(s=>`<button type="button" class="chip" data-s="${s[0]}" aria-pressed="${D.subj.includes(s[0])}">${s[1]}</button>`).join("");el.onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;const s=b.dataset.s,on=!D.subj.includes(s);D.subj=on?[...D.subj,s]:D.subj.filter(x=>x!==s);b.setAttribute("aria-pressed",on);save();after&&after()}}
+
+let firstOpen=!D.subj.length;
+function rToday(){const t=today(),n=gap(t,D.exam),e=pd(D.exam);$("cdD").textContent=`${e.getFullYear()}年${e.getMonth()+1}月${e.getDate()}日（${"日月火水木金土"[e.getDay()]}）`;
+$("cdL").textContent=n>=0?"共通テスト1日目まで":"共通テスト1日目";$("cdN").innerHTML=n>0?`${n}<small>日</small>`:n===0?"当日":"終了";
+let h="";if(n>=0){const a=Math.min(n,34);for(let k=a+(n<=34?5:0);k>=0;k--){const d=add(D.exam,-k),f=D.days[d];if(n>34&&0)continue;h+=`<i class="${f?"f":d<t?"m":k===0?"x":""}${d===t?" t":""}">${k}</i>`}if(n>34){h="";for(let k=5;k>=-29;k--){const d=add(t,-k),f=D.days[d];h+=`<i class="${f?"f":d<t?"m":""}${d===t?" t":""}">${gap(d,D.exam)}</i>`}}}$("sheet").innerHTML=h;$("sheet").classList.toggle("sm",n>99);
+$("sheetN").textContent=n<0?"お疲れさまでした。次の年に受ける人は、設定で試験日を変えよう。":"数字は試験までの日数。問題を解いた日は黒くぬられ、赤い枠が今日です。";
+$("first").hidden=!firstOpen;if(firstOpen)chips($("pick1"),rGo);rGo();
+const A=n<0?["試験は終わりました","設定で試験日を変えると、次の年度の対策に使えます。"]:n<=2?["新しい問題より、確認と睡眠","まちがえた問題の解説だけを見直し、持ち物と会場までの行き方を確かめよう。"]:n<=10?["仕上げの時期","本番と同じ時間帯に起きて解く。過去問は解き直し中心にして、まちがえた問題の復習を毎日終わらせよう。"]:n<=35?["時間を計って過去問を解く時期","1日1科目は本番の時間で過去問を解き、得点を「記録」へ。すき間時間はこのドリルで、落とした単元を埋めよう。"]:n<=100?["単元の穴を埋める時期","科目タブで棒が短い科目から順に。週に1回は時間制限つきテストで力を測ろう。"]:["基礎を固める時期","毎日少しずつ続けるのが一番の近道。授業で習った単元から解いていこう。"];$("advT").textContent=A[0];$("advP").textContent=A[1]}
+function rGo(){const c=D.days[today()]||0,d=due().length,w=weak().length;$("goT").textContent=`今日 ${c} / ${D.goal}問`;$("goB").style.width=Math.min(100,c/D.goal*100)+"%";$("goS").textContent=!D.subj.length?"科目を選ぶと始められます。":(c>=D.goal?"目標達成。続けても大丈夫です。":"選んだ科目からまんべんなく出題します。")+(d?`復習の時期が来た問題が${d}問あります。`:"");$("goDaily").disabled=!D.subj.length;$("goWeak").disabled=!w;$("goWeak").textContent=w?`まちがえた問題を解き直す（${w}問）`:"まちがえた問題はありません"}
+
+let open="";
+function rSubj(){let g="",h="";for(const [k,n,gr] of SUBJ){if(gr!==g){h+=`<h3 class="grp">${gr}</h3>`;g=gr}const a=of(k),ok=a.filter(q=>D.rec[q.id]&&D.rec[q.id].box>0).length;h+=`<button type="button" class="s" data-k="${k}" aria-expanded="${open===k}"><b>${n}</b><span>${ok}/${a.length}</span><div class="bar"><i style="width:${ok/a.length*100}%"></i></div></button>`;
+if(open===k){const us=[...new Set(a.map(q=>q.u))];h+=`<div class="un"><div class="row"><button type="button" class="b p" data-go="all">10問解く</button><button type="button" class="b" data-go="test">時間制限つき10問（${lim(k)/60}分）</button></div><div class="row">${us.map((u,i)=>`<button type="button" class="chip" data-u="${i}">${u}</button>`).join("")}</div></div>`}}$("sl").innerHTML=h}
+const lim=k=>(k[0]==="m"?20:k[0]==="e"&&k!=="es"&&k!=="eb"?15:k==="jp"?15:10)*60;
+$("sl").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.k){open=open===b.dataset.k?"":b.dataset.k;rSubj();return}const a=of(open),n=SN[open][1];if(b.dataset.u){const u=[...new Set(a.map(q=>q.u))][b.dataset.u];start(n+"　"+u,()=>fill(a.filter(q=>q.u===u),10))}else start(n,()=>fill(a,10),b.dataset.go==="test"?lim(open):0)};
+
+/* 出題の選び方：復習の時期が来た問題 → 未学習 → 復習前の問題。数学の自動生成は何度でも出る */
+function rank(a){const t=today(),p=q=>{const r=D.rec[q.id];return !r?1:r.due<=t?0:q.f?2:3};return sh(a).sort((x,y)=>p(x)-p(y)||(D.rec[x.id]?.due||"").localeCompare(D.rec[y.id]?.due||""))}
+function fill(a,n){let o=rank(a).slice(0,n);const g=a.filter(q=>q.f);while(o.length<n&&g.length)o.push(pick(g));return order(o)}
+const order=a=>a.map((q,i)=>[q,i]).sort((x,y)=>SUBJ.findIndex(s=>s[0]===x[0].s)-SUBJ.findIndex(s=>s[0]===y[0].s)||(x[0].p||"").localeCompare(y[0].p||"")||x[1]-y[1]).map(x=>x[0]);
+function daily(){const L=sh(D.subj).map(s=>rank(of(s))),o=[];for(let i=0;o.length<D.goal&&i<60;i++)for(const l of L)if(l[i]&&o.length<D.goal)o.push(l[i]);return order(o)}
+
+/* リスニング音声：①Claudeの音声 → ②端末の英語音声 → ③同梱の音声ファイル の順に、使えるものを使う */
+let Z=null,tm=0,TT=null,spBad=false,pl={on:false,id:0},msgA="",keep=[];
+try{window.claude&&claude.use("tts").then(t=>{TT=t}).catch(()=>{})}catch(e){}
+const SP=window.speechSynthesis;try{SP&&SP.getVoices()}catch(e){}
+const script=k=>LS[k].l.map(([w,t])=>`<p>${LS[k].l.some(l=>l[0]!==w)?`<b>${w}:</b> `:""}${t}</p>`).join("");
+const lsHtml=(x,d)=>`<div class="ls"><div class="row"><button type="button" class="b p" data-play="1" id="pB"></button>${d?`<button type="button" class="b" data-play="0.75">ゆっくり聞く</button>`:""}</div><p class="n" id="pN" role="status"></p>${d||x.txt?`<div class="pg sp" lang="en">${script(x.q.p)}</div>`:""}</div>`;
+function lsUI(){const b=$("pB");if(!b||!Z)return;const x=Z.l[Z.i],r=LS[x.q.p].r,n=x.h||0;b.textContent=pl.on?"■ 止める":n?"▶ もう一度聞く":"▶ 音声を再生";$("pN").textContent=msgA||(x.done&&!Z.sec?"英文を見ながら、聞き取れなかったところを確かめよう。":`本番は${r}回読み。${n?`いま${n}回聞きました${n>r?"（本番より多い）":""}。`:"設問と選択肢を先に読んでから再生しよう。"}`);const t=$("pT");if(msgA&&!t&&!x.txt&&!x.done)$("pN").insertAdjacentHTML("afterend",'<button type="button" class="chip" id="pT" data-txt="1">英文を表示して解く</button>')}
+function stopA(){pl.id++;pl.on=false;try{TT&&TT.stop()}catch(e){}try{SP&&SP.cancel()}catch(e){}if(pl.au){pl.au.pause();pl.au=null}msgA="";lsUI()}
+function play(x,rate){stopA();const id=pl.id,k=x.q.p,L=LS[k].l,ok=()=>pl.id===id;pl.on=true;
+const done=()=>{if(!ok())return;pl.on=false;x.h=(x.h||0)+1;lsUI()},fail=m=>{if(!ok())return;pl.on=false;msgA=m;lsUI()};
+const file=()=>{if(!ok())return;const a=pl.au=new Audio("audio/"+k+".mp3");a.playbackRate=rate;a.onended=done;a.onerror=()=>fail("音声を読み込めませんでした。通信を確かめて、もう一度押してください。");a.play().catch(()=>fail("もう一度、再生ボタンを押してください。"))};
+const speech=()=>{if(!ok())return;let vs=[];try{vs=SP?SP.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang)):[]}catch(e){}if(spBad||!vs.length)return file();
+const us=vs.filter(v=>/US|GB/i.test(v.lang)),V=us.length?us:vs,def=V.find(v=>v.default)||V.find(v=>/Samantha|Google US|Aria|Jenny/i.test(v.name))||V[0],alt=V.find(v=>v!==def&&/Daniel|Google UK English Male|Guy|Alex|Aaron/i.test(v.name))||def;
+let st=false;const bad=()=>{if(!ok()||st)return;spBad=true;try{SP.cancel()}catch(e){}file()};keep=[];const seg=[];for(const [w,t] of L)for(const s of t.match(/[^.?!]+[.?!]+["”]?/g)||[t])seg.push([w,s.trim()]);
+seg.forEach(([w,s],i)=>{const u=new SpeechSynthesisUtterance(s),v=w==="B"?alt:def;u.voice=v;u.lang=v.lang;u.rate=rate;u.pitch=w==="A"?1:w==="B"?(alt===def?.75:1):1.3;u.onstart=()=>{st=true};u.onerror=e=>{if(!st)bad();else if(ok()&&e.error!=="interrupted"&&e.error!=="canceled")fail("再生が途中で止まりました。もう一度押してください。")};if(i===seg.length-1)u.onend=done;keep.push(u);SP.speak(u)});setTimeout(bad,3000)};
+lsUI();if(TT){const vo={A:"airy",B:"buttery",C:"glassy"};let p;try{p=TT.speak(L.map(([w,t])=>({text:t,voice:vo[w],language:"en"})),{rate,language:"en"})}catch(e){p=Promise.reject(e)}p.then(done,e=>{if(!ok())return;const c=e&&e.code;if(c==="viewer_stopped"){pl.on=false;lsUI()}else{if(c==="not_granted")TT=null;speech()}})}else speech()}
+const real=q=>{if(q.f){const g=q.f();return{q,t:g.t,a:g.a,e:g.e,v:g.a.map(()=>""),cur:0}}return{q,t:q.t,c:sh(q.c.map((x,i)=>[x,i])),e:q.e,v:null}};
+function start(title,mk,sec=0){const l=mk().map(real);if(!l.length)return;Z={title,mk,sec,l,i:0,end:sec?Date.now()+sec*1e3:0};clearInterval(tm);if(sec)tm=setInterval(tick,500);show("quiz");draw()}
+function tick(){if(!Z||!Z.end)return;const s=Math.max(0,Math.ceil((Z.end-Date.now())/1e3));$("qt").textContent=`残り ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;$("qt").style.color=s<60?"var(--ng)":"";if(!s)finish()}
+const full=x=>x.a?x.v.every(c=>c!==""):x.v!==null,right=x=>x.a?x.v.join("")===x.a.join(""):x.v===0;
+function draw(top=true){const x=Z.l[Z.i],d=x.done&&!Z.sec;$("qf").textContent=SN[x.q.s][1]+"　"+x.q.u;$("qc").textContent=`${Z.i+1} / ${Z.l.length}`;$("qp").style.width=(Z.i+1)/Z.l.length*100+"%";if(Z.sec)tick();else $("qt").textContent="";
+const au=LS[x.q.p];let h=au?lsHtml(x,d):x.q.p?`<div class="pg"${x.q.s==="en"?' lang="en"':""}>${P[x.q.p]}</div>`:"";h+=`<div class="q${x.a?" m":""}">${x.t}</div>`;
+if(x.a){h+=`<div class="an">${x.v.map((c,i)=>`<button type="button" data-i="${i}" ${d?"disabled":""} class="${d?(c===x.a[i]?"ok":"no"):i===x.cur?"cur":""}" aria-label="${KANA[i]} ${c||"空欄"}"><small>${KANA[i]}</small>${c||"　"}</button>`).join("")}</div>`;h+=d?"":`<div class="kp">${[..."−01234","5","6","7","8","9","⌫"].map(c=>`<button type="button" data-d="${c}"${c==="⌫"?' aria-label="消す"':""}>${c}</button>`).join("")}</div><p class="n">カタカナ1つに、数字か − が1つ入ります。分数は約分した形で答えます。</p>`}
+else h+=x.c.map(([c,i],k)=>`<button type="button" class="c${x.v===i?" s1":""}${d&&i===0?" ok":d&&x.v===i?" no":""}" data-c="${i}" ${d?"disabled":""}><span class="o">${k+1}</span><span>${c}</span></button>`).join("");
+if(d){const r=right(x);h+=`<div class="fb${r?"":" bad"}" role="status"><h3>${r?"正解":"不正解"}</h3>${!r&&x.a?`<p>正解は ${x.a.map((c,i)=>KANA[i]+"＝"+c).join("、")}</p>`:""}<p>${x.e}</p></div>`}
+$("qb").innerHTML=h;const last=Z.i===Z.l.length-1,b=$("qnx");b.textContent=Z.sec?(last?"採点する":"次へ"):d?(last?"結果を見る":"次へ"):"答え合わせ";b.disabled=!Z.sec&&!d&&!full(x);$("qx").textContent=Z.sec&&Z.i?"前へ":"中断";lsUI();if(top)scrollTo(0,0)}
+$("qb").onclick=e=>{const b=e.target.closest("button");if(!b||!Z)return;const x=Z.l[Z.i];if(b.dataset.play){pl.on?stopA():play(x,+b.dataset.play);return}if(b.dataset.txt){x.txt=1;draw(false);return}if(b.dataset.c!=null)x.v=+b.dataset.c;else if(b.dataset.i!=null)x.cur=+b.dataset.i;else if(b.dataset.d){if(b.dataset.d==="⌫"){if(!x.v[x.cur]&&x.cur)x.cur--;x.v[x.cur]=""}else{x.v[x.cur]=b.dataset.d;if(x.cur<x.v.length-1)x.cur++}}draw(false)};
+function mark(x){if(x.done)return;x.done=1;const t=today(),r=D.rec[x.q.id]||{n:0,ok:0,box:0};r.n++;if(right(x)){r.ok++;r.box=Math.min(4,r.box+1);r.due=add(t,[0,2,5,10,20][r.box])}else{r.box=0;r.due=t}D.rec[x.q.id]=r;D.days[t]=(D.days[t]||0)+1;save()}
+$("qnx").onclick=()=>{const x=Z.l[Z.i],last=Z.i===Z.l.length-1;if(!Z.sec&&!x.done){mark(x);draw(false);document.querySelector(".fb").scrollIntoView({block:"nearest"});return}if(last)finish();else{stopA();Z.i++;draw()}};
+$("qx").onclick=()=>{stopA();if(Z.sec&&Z.i){Z.i--;draw();return}clearInterval(tm);Z=null;show("today")};
+function finish(){stopA();clearInterval(tm);if(Z.sec)Z.l.forEach(mark);const n=Z.l.filter(right).length,N=Z.l.length,p=n/N;$("rt").textContent=Z.title;$("rs1").innerHTML=`${n}<small> / ${N}問</small>`;$("rm").textContent=p===1?"全問正解。この調子で次の単元へ。":p>=.7?"よくできています。まちがえた問題の解説を確かめておこう。":"まちがえた問題は復習に入りました。解説を読んでから解き直そう。";
+$("rl").innerHTML=Z.l.map(x=>{const r=right(x);return `<details${r?"":" open"}><summary><b class="${r?"":"x"}">${r?"○":"×"}</b>${SN[x.q.s][1]}　${x.q.u}</summary><div class="${x.a?"q m":""}">${x.t}</div><p><b>正解：</b>${x.a?x.a.map((c,i)=>KANA[i]+"＝"+c).join("、"):x.q.c[0]}</p>${r?"":`<p><b>自分の答え：</b>${x.a?x.v.map((c,i)=>KANA[i]+"＝"+(c||"空欄")).join("、"):x.v===null?"未解答":x.q.c[x.v]}</p>`}${LS[x.q.p]?`<div class="pg sp" lang="en">${script(x.q.p)}</div>`:""}<p class="n">${x.e}</p></details>`}).join("");firstOpen=!D.subj.length;show("res")}
+$("rA").onclick=()=>start(Z.title,Z.mk,Z.sec);$("rH").onclick=()=>show("today");
+$("goDaily").onclick=()=>{firstOpen=false;start("今日のセット",daily)};$("goWeak").onclick=()=>start("まちがえた問題",()=>order(sh(weak()).slice(0,20)));
+
+function rLog(){const v=Object.values(D.rec),n=v.reduce((a,r)=>a+r.n,0),o=v.reduce((a,r)=>a+r.ok,0);$("st").innerHTML=`<div><b>${n}</b><span>解いた数</span></div><div><b>${n?Math.round(o/n*100)+"%":"–"}</b><span>正答率</span></div><div><b>${Object.keys(D.days).length}</b><span>学習した日</span></div>`;
+if(!$("pS").options.length)$("pS").innerHTML=SUBJ.map(s=>`<option value="${s[0]}">${s[1]}（${s[4]}点）</option>`).join("");
+$("pl").innerHTML=D.past.length?D.past.map((p,i)=>[p,i]).reverse().map(([p,i])=>{const m=SN[p.s][4];return `<div class="pr"><div><b>${SN[p.s][1]}</b><small>${esc(p.l)}　${p.d.slice(5).replace("-","/")}</small></div><b>${p.p} / ${m}</b><button type="button" data-i="${i}">削除</button><div class="bar"><i style="width:${Math.min(100,p.p/m*100)}%"></i></div></div>`}).join(""):`<p class="n">まだ記録がありません。過去問を1回解いたら、ここに残していこう。</p>`}
+$("pf").onsubmit=e=>{e.preventDefault();const s=$("pS").value,p=+$("pP").value,m=SN[s][4];if(p>m){$("pM").textContent=`${SN[s][1]}は${m}点満点です。`;return}D.past.push({d:today(),s,l:$("pL").value.trim().slice(0,30),p});save();$("pP").value="";$("pM").textContent="記録しました。";rLog()};
+$("pl").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.textContent==="削除"){b.textContent="消す？";return}D.past.splice(+b.dataset.i,1);save();rLog()};
+
+function rSet(){chips($("pick2"));$("dt").value=D.exam;$("gl").innerHTML=[5,10,20,30].map(n=>`<button type="button" class="chip" data-n="${n}" aria-pressed="${D.goal===n}">${n}問</button>`).join("")}
+$("gl").onclick=e=>{const b=e.target.closest("button");if(b){D.goal=+b.dataset.n;save();rSet()}};
+$("dtS").onclick=()=>{if(ND.test($("dt").value)){D.exam=$("dt").value;save();$("dtS").textContent="保存しました";setTimeout(()=>$("dtS").textContent="保存",1500)}};
+$("bkM").onclick=async()=>{$("bk").value=btoa(unescape(encodeURIComponent(JSON.stringify(D))));try{await navigator.clipboard.writeText($("bk").value);$("bkN").textContent="コピーしました。メモなどに貼って保存しよう。"}catch(e){$("bk").select();$("bkN").textContent="上のコードを長押ししてコピーしてください。"}};
+$("bkL").onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($("bk").value.trim()))));if(!obj(o)||!obj(o.rec))throw 0;D=clean(o);save();firstOpen=!D.subj.length;rSet();streak();$("bkN").textContent="復元しました。"}catch(e){$("bkN").textContent="コードを読み取れませんでした。全部コピーできているか確かめてください。"}};
+$("rs").onclick=()=>{const b=$("rs");if(!b.dataset.a){b.dataset.a=1;b.textContent="本当に消す（元に戻せません）";setTimeout(()=>{delete b.dataset.a;b.textContent="すべての記録を消す"},5000);return}D=DEF();save();firstOpen=true;show("today")};
+$("nav").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.v)};
+show("today");
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>

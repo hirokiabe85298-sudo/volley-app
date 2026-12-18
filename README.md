@@ -38,3 +38,10 @@
 - 問題ファイル：`q.js`（共通の教養）、`kyosai/qt.js`（教職教養・保健体育）、`tfd/qf.js`（英文理解・空間概念・消防と防災）、`kinko-fd/qs.js`（SPI言語）
 - 問題の `m:'YYYY-MM'` は公開月、`x:'YYYY-MM'` は期限（時事問題用。その月まで出題）
 - `manifest.webmanifest`・`sw.js`・`icon-*.png` … ホーム画面への追加とオフライン利用
+
+## 共通テストドリル（kyotsu/）
+
+大学入学共通テストの対策版（20科目、英語リスニングつき）。採用試験ドリルとは別の独立した本体で、`common/` は使っていません。
+- `kyotsu/index.html` … 画面と動き　`kyotsu/q.js` … 問題データ（各科目の末尾に足す。idは科目内の連番なので途中に挿入しない）
+- `kyotsu/audio/*.mp3` … 端末の英語音声が使えないときの予備の音声
+配信URL: https://hirokiabe85298-sudo.github.io/volley-app/kyotsu/
