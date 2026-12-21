@@ -179,7 +179,7 @@ textarea{width:100%;min-height:120px;font-size:13px}
 .srplr{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px}.srpln{font-weight:800;color:var(--sub);width:18px;text-align:center}.srpl input.w{font-size:16px;padding:6px}.srpl input[type=number]{width:54px;font-size:16px;padding:5px;text-align:center}.srpl select{font-size:15px;padding:5px;flex:1;min-width:0}.srpl span{font-size:13px;color:var(--sub);white-space:nowrap}
 .srpm{margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fafbfc;font-size:14px}.srpm input{width:56px;font-size:16px;padding:4px;text-align:center}
 .srvs .srof{display:inline;font-size:16px;color:var(--sub);font-weight:700}
-.srres.off button{opacity:.4}.srfin~.row .btn{white-space:normal;text-align:left}
+.srres.off button{opacity:.4}.srlog li{display:flex;align-items:center;gap:6px}.srlog .srn{flex:0 0 auto;min-width:20px;color:var(--sub);font-size:12px;text-align:right}.srlog .srd{flex:1;min-width:0}.srlog .srp{flex:0 0 auto;font-size:12px;color:var(--sub);white-space:nowrap}.srlog .btn{flex:0 0 auto}.srlog li.vd .srd{text-decoration:line-through;color:var(--sub)}.srlog li.vd .srp{color:#d6532f;font-weight:700}.srfin~.row .btn{white-space:normal;text-align:left}
 .adj .btn{padding:6px 8px;font-size:12px}
 #vbar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:#fff;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.08);display:none}
 #vbar .vrow{display:flex;gap:6px;max-width:960px;margin:0 auto}
@@ -898,8 +898,8 @@ function srList(m){var out=[];((m.sr&&m.sr.plan)||[]).forEach(function(r){for(va
 function srGameOf(m,i){var L=srList(m);if(i<L.length)return L[i];if(L.length)return clone(L[L.length-1]);return{nm:'',pr:false,n:+(m.sr&&m.sr.n)||20}}
 function srCfg(m,set){return set.sg||{nm:'',pr:false,n:+(m.sr&&m.sr.n)||20}}
 function srSide(m,set){var c=m.sr||{},a=(set.srv||'A')==='A';return{sv:(a?c.ga:c.gb)||[],rc:(a?c.gb:c.ga)||[],svn:a?(c.an||'Aチーム'):(c.bn||'Bチーム'),rcn:a?(c.bn||'Bチーム'):(c.an||'Aチーム'),svk:a?'A':'B'}}
-function srTally(m,sets){var P0=(m.sr&&m.sr.pts)||SRP0,T={n:0,sp:0,rp:0,miss:0,brk:0,c:{SV:{n:0,'エース':0,A:0,B:0,C:0,D:0,'ミス':0},RC:{n:0,A:0,B:0,C:0,D:0,'ミス':0}}};
-sets.forEach(function(s){var P=(s.rl&&s.rl.pts)||P0;s.events.forEach(function(e){if(e.sk!=='SV'||SRO.indexOf(e.r)<0)return;T.n++;T.sp+=+P.sv[e.r]||0;T.rp+=+P.rc[e.r]||0;T.c.SV.n++;T.c.SV[e.r]++;if(e.r==='ミス')T.miss++;if(e.r==='エース'||e.r==='D'||e.r==='C')T.brk++;if(e.r!=='ミス'){T.c.RC.n++;T.c.RC[e.r==='エース'?'ミス':e.r]++}})});return T}
+function srTally(m,sets){var P0=(m.sr&&m.sr.pts)||SRP0,T={n:0,sp:0,rp:0,miss:0,brk:0,vd:0,c:{SV:{n:0,'エース':0,A:0,B:0,C:0,D:0,'ミス':0},RC:{n:0,A:0,B:0,C:0,D:0,'ミス':0}}};
+sets.forEach(function(s){var P=(s.rl&&s.rl.pts)||P0;s.events.forEach(function(e){if(e.sk!=='SV'||SRO.indexOf(e.r)<0)return;T.c.SV.n++;T.c.SV[e.r]++;if(e.nsc){T.vd++}else{/* 得点を取り消したプレーは、ゲームの点数・本数・勝敗に入れない（数値の集計には入れる） */T.n++;T.sp+=+P.sv[e.r]||0;T.rp+=+P.rc[e.r]||0;if(e.r==='ミス')T.miss++;if(e.r==='エース'||e.r==='D'||e.r==='C')T.brk++}if(e.r!=='ミス'){T.c.RC.n++;T.c.RC[e.r==='エース'?'ミス':e.r]++}})});return T}
 /* 1ゲームの終了と勝敗。点数ゲーム：本数で終了、点が多い方の勝ち。プレッシャーゲーム：サーブミスが規定本数でレシーブ側の勝ち、崩し（C・崩し・エース）が規定本数でサーブ側の勝ち、本数を終えたら点数（配点表）で判定 */
 function srState(m,set){var g=srCfg(m,set),T=srTally(m,[set]),sd=srSide(m,set),R={T:T,g:g,fin:false,win:'',why:''};
 if(g.pr){var pm=srPm(m,set);if(T.brk>=pm.brk){R.fin=true;R.win='S';R.why=pm.brk+'本崩した'}else if(T.miss>=pm.miss){R.fin=true;R.win='R';R.why='サーブミス'}else if(T.n>=g.n){R.fin=true;R.win=T.sp>T.rp?'S':T.rp>T.sp?'R':'';R.why='どちらにもならず、点数 '+T.sp+' − '+T.rp+' で判定'}}
@@ -949,14 +949,20 @@ h+='<div class="card"><h2 style="font-size:16px">配点（点数ゲーム）</h2
 h+='<div class="card"><h2 style="font-size:16px">選手の振り分け</h2><p class="muted" style="margin-top:0">タップするたびに A → B → 両方 → 休み と切り替わります。数字はサーブの順番です。</p>'+srPlayersHTML(U.sr0,t)+'<div class="row" style="gap:8px;margin-top:8px"><div style="flex:1"><label class="f">チーム名（A）</label><input class="w" data-k="an" value="'+esc(U.f.an)+'"></div><div style="flex:1"><label class="f">チーム名（B）</label><input class="w" data-k="bn" value="'+esc(U.f.bn)+'"></div></div></div>';
 h+='<div class="card">'+(U.luErr?'<div class="err" style="margin:0 0 8px">'+esc(U.luErr)+'</div>':'')+'<div class="row"><button class="btn pri" data-a="srEdSave" style="flex:1">保存</button><button class="btn" data-a="srEdCancel">やめる</button></div></div>';
 U.sbar='';U.dock='';return h}
+function srLogHTML(m,set){var P=(set.rl&&set.rl.pts)||m.sr.pts||SRP0,g=srCfg(m,set),all=set.events.filter(function(e){return e.sk==='SV'&&SRO.indexOf(e.r)>=0}),dn=m.status==='done';
+var L=all.map(function(e,i){return{e:e,i:i+1}}).slice(-6).reverse();
+return'<div class="card"><h2 style="font-size:15px;margin-bottom:4px">直近のプレー</h2><p class="muted" style="margin:0 0 6px">「得点を取消」を押すと、レセプションの結果は記録に残したまま、そのプレーをゲームの点数・本数・勝敗から外します。</p><ul class="log mini srlog">'+(L.length?L.map(function(o){var e=o.e,rc=set.events.filter(function(x){return x.lk===e.id})[0];
+var ds=esc(pname(e.p))+' → '+(e.r==='ミス'?'サーブミス':(rc?esc(pname(rc.p))+'：':'')+SRL[e.r]);
+var pt=e.nsc?'得点なし':(g.pr?(e.r==='ミス'?'ミス':(e.r==='エース'||e.r==='D'||e.r==='C')?'崩し':''):'サ'+srSg(P.sv[e.r])+' レ'+srSg(P.rc[e.r]));
+return'<li class="'+(e.nsc?'vd':'')+'"><span class="srn">'+o.i+'</span><span class="srd">'+ds+'</span><span class="srp">'+pt+'</span>'+(dn?'':'<button class="btn sm" data-a="srVoid" data-v="'+e.id+'">'+(e.nsc?'戻す':'得点を取消')+'</button>')+'</li>'}).join(''):'<li class="muted">このゲームの記録はまだありません</li>')+'</ul></div>'}
 function vSR(m){if(U.srEd===m.id&&m.status!=='done')return vSREdit(m);var set=lastSet(m),no=m.sets.length,P=m.sr.pts||SRP0,L=srList(m),pm=srPm(m);
 if(m.status==='done'){var all=srTally(m,m.sets),rows='',by={},ord=[];
 m.sets.forEach(function(s,i){var st=srState(m,s);if(!st.T.n)return;var d=srSide(m,s),g=st.g;
-rows+='<tr><td>'+(i+1)+'</td><td class="l">'+esc(g.nm||'—')+'<br><small class="muted">サーブ：'+esc(d.svn)+'</small></td><td>'+(g.pr?'崩し'+st.T.brk+'・ミス'+st.T.miss+'<br>'+st.T.sp+' − '+st.T.rp:st.T.sp+' − '+st.T.rp)+'<br><small class="muted">'+st.T.n+'本</small></td><td class="l"><b>'+esc(st.fin?st.sh:'途中')+'</b></td></tr>';
+rows+='<tr><td>'+(i+1)+'</td><td class="l">'+esc(g.nm||'—')+'<br><small class="muted">サーブ：'+esc(d.svn)+'</small></td><td>'+(g.pr?'崩し'+st.T.brk+'・ミス'+st.T.miss+'<br>'+st.T.sp+' − '+st.T.rp:st.T.sp+' − '+st.T.rp)+'<br><small class="muted">'+st.T.n+'本'+(st.T.vd?'（取消'+st.T.vd+'）':'')+'</small></td><td class="l"><b>'+esc(st.fin?st.sh:'途中')+'</b></td></tr>';
 var k=g.nm||'（名前なし）';if(!by[k]){by[k]=[];ord.push(k)}by[k].push(s)});
-var mt='<table><tr><th class="l">メニュー</th><th>本</th><th>A率</th><th>A+B率</th><th>効果率</th><th>ミス率</th></tr>'+ord.map(function(k){var T=srTally(m,by[k]);return'<tr><td class="l">'+esc(k)+'</td><td>'+T.n+'</td>'+srKcell(m,'rcvA',T)+srKcell(m,'rcv',T)+srKcell(m,'srv',T)+srKcell(m,'srvMiss',T)+'</tr>'}).join('')+'</table>';
+var mt='<table><tr><th class="l">メニュー</th><th>本</th><th>A率</th><th>A+B率</th><th>効果率</th><th>ミス率</th></tr>'+ord.map(function(k){var T=srTally(m,by[k]);return'<tr><td class="l">'+esc(k)+'</td><td>'+T.c.SV.n+'</td>'+srKcell(m,'rcvA',T)+srKcell(m,'rcv',T)+srKcell(m,'srv',T)+srKcell(m,'srvMiss',T)+'</tr>'}).join('')+'</table>';
 return'<div class="row" style="margin-bottom:8px;justify-content:space-between"><button class="btn sm" data-a="closeM">← 一覧へ</button><span>'+statusChip(m)+'</span></div><div class="card"><h2>'+esc(mlabel(m))+'</h2><p style="margin:0 0 8px">サーブ対レセプションの記録は終了しています。</p>'+(rows?'<div class="tw"><table><tr><th>G</th><th class="l">メニュー</th><th>結果</th><th class="l">勝ち</th></tr>'+rows+'</table></div>':'')+'<div class="row" style="margin-top:10px"><button class="btn pri" data-a="resumeM" data-v="'+m.id+'">記録を再開</button><button class="btn" data-a="editM" data-v="'+m.id+'">記録を修正</button><button class="btn" data-a="watchAna" data-v="'+m.id+'">分析を見る</button></div></div>'+
-(ord.length?'<div class="card"><h2 style="font-size:16px">メニューごとの数値（緑＝目標達成、赤＝未達）</h2><div class="tw">'+mt+'</div></div>':'')+'<div class="card"><h2 style="font-size:16px">全ゲームの数値と目標（'+all.n+'本）</h2>'+srKpis(m,all)+'</div>'}
+(ord.length?'<div class="card"><h2 style="font-size:16px">メニューごとの数値（緑＝目標達成、赤＝未達）</h2><div class="tw">'+mt+'</div></div>':'')+'<div class="card"><h2 style="font-size:16px">全ゲームの数値と目標（'+all.c.SV.n+'本）</h2>'+srKpis(m,all)+'</div>'}
 var sd=srSide(m,set),st=srState(m,set),T=st.T,g=st.g,fin=st.fin,sv=srServer(m,set,sd),rc=srRecv(sd),last=L.length>0&&no>=L.length;
 var nx=srGameOf(m,no);
 U.sbar='<div class="sbar"><button class="btn sm" data-a="closeM" aria-label="一覧へ">←</button><div style="flex:1;min-width:0"><span class="chip pr">'+(g.pr?'プレッシャー':'サーブ対レセ')+'</span> <b style="white-space:nowrap">G'+no+(L.length?'/'+L.length:'')+'</b></div><div class="sb-score">'+(g.pr?'<b>'+T.brk+'</b><span class="sb-set">崩</span><b>'+T.miss+'</b><span class="sb-set">ミス</span>':'<b>'+T.sp+'</b><span class="sb-dash">-</span><b>'+T.rp+'</b>')+'<span class="sb-set">'+T.n+'/'+g.n+'本</span></div><button class="btn sm" data-a="undo">↶戻す</button></div>';
@@ -972,7 +978,7 @@ h+='</div>';
 h+='<div class="card"><div class="srlab"><span>サーバー（'+esc(sd.svn)+'）</span><label><input type="checkbox" data-c="srAuto"'+(m.sr.auto!==false?' checked':'')+'>順番に自動で次の人へ</label></div><div class="pgrid">'+sd.sv.map(function(id){var p=player(id);if(!p)return'';return'<button class="pb'+(id===sv?' srS':'')+'" data-a="srS" data-v="'+id+'"><b>'+esc(p.num)+'</b><small>'+esc(p.name)+'</small></button>'}).join('')+'</div>'+
 '<div class="srlab" style="margin-top:10px"><span>レシーブした選手（'+esc(sd.rcn)+'）</span></div><div class="pgrid">'+sortP(sd.rc.map(player).filter(Boolean)).map(function(p){return'<button class="pb'+(p.id===rc?' srR':'')+'" data-a="srR" data-v="'+p.id+'"><b>'+esc(p.num)+'</b><small>'+esc(p.name)+'</small></button>'}).join('')+'</div></div>';
 h+='<div class="card"><h2 style="font-size:15px">このゲームの数値と目標</h2>'+srKpis(m,T)+'</div>';
-var ev=set.events.slice(-4).reverse();h+='<ul class="log mini">'+(ev.length?ev.map(logLi).join(''):'<li class="muted">このゲームの記録はまだありません</li>')+'</ul>';
+h+=srLogHTML(m,set);
 h+='<div class="card row">'+(!fin&&T.n?'<button class="btn" data-a="srNext" data-v="swap">ここで区切って次のゲームへ</button>':'')+(fin&&last?'':'<button class="btn pri" data-a="endSR">練習の記録を終了</button>')+(RT.db&&!m.shared?'<button class="btn" data-a="rtShare">共同で記録する（共有）</button>':'')+'<button class="btn" data-a="editM" data-v="'+m.id+'">記録の修正</button><button class="btn red sm" data-a="discard" style="margin-left:auto">削除</button></div>';
 U.dock='<div class="dsel"><span>'+(fin?'ゲーム終了：上の「次のゲームへ」を押してください':(sv?'<b class="tagU">'+esc(pname(sv))+'</b> のサーブ':'サーバーを選んでください')+' → '+(rc?'<b>'+esc(pname(rc))+'</b>':'レシーブした選手をタップ'))+'</span></div><div class="srres'+(fin?' off':'')+'">'+SRO.map(function(o){var c=o==='エース'||o==='D'?'sv':o==='ミス'?'ms':'rc';return'<button class="'+c+'" data-a="srRec" data-v="'+o+'"><b>'+SRL[o]+'</b><small>'+(g.pr?(o==='ミス'?'ミス +1':o==='A'||o==='B'?'レシーブ成功':'崩し +1'):'サ'+srSg(P.sv[o])+' / レ'+srSg(P.rc[o]))+'</small></button>'}).join('')+'</div>';
 return h}
@@ -1165,7 +1171,7 @@ h+='<label class="f">バックアップから復元</label><input type="file" ac
 h+='<div style="margin-top:8px"><button class="btn sm" data-a="bk">テキストで表示／貼り付け</button></div>';
 if(U.bk)h+='<textarea id="bk" readonly style="margin-top:8px">'+esc(JSON.stringify(S))+'</textarea><button class="btn sm" data-a="copyBk">コピー</button><label class="f">貼り付けて復元</label><textarea id="imp" style="min-height:70px"></textarea><button class="btn sm" data-a="imp" style="margin-top:6px">復元する</button>';
 h+='</div>';
-h+='<div class="card"><h2>使い方メモ</h2><p class="muted" style="margin-top:0">アプリの版：2026-12-21e（サーブ対レセプション：両チームに入る選手を設定できる）</p><p class="muted" style="line-height:1.7;margin:0">'+(GAS?'・選手・目標値・試合の記録は、操作するたびにGoogleスプレッドシートに自動保存され、同じURLを開いた端末と数秒ごとに連動します。':'・選手・目標値・試合の記録は、操作するたびにこの端末の中に自動保存されます。ログインは不要です。')+'試合の途中で閉じても、「記録」タブの一覧から「続きを記録」で再開できます。<br>・<b>練習モード</b>：「＋ 練習を記録」から。得点やローテーションを数えずに、選手ごとのプレーと評価だけを記録します。分析タブの「練習」で集計できます。<br>・<b>サーブ対レセプション</b>：「＋ サーブ対レセプション」から。選手をAとBに分け、サーバー・レシーブした選手・結果を押すだけで、配点表で両チームの点を計算し、Aパス率・A+B率・サーブ効果率・サーブミス率を目標値と比べて表示します。記録は練習の数値にも入ります。メニュー構成（基本・コース指定・ローテ指定・プレッシャーなど）を決めておくと、何ゲームでも1回の記録で続けて入力できます。プレッシャーゲームは、サーブミスや崩した本数で勝敗を自動判定します。<br>・試合の記録では、自チーム・相手チームどちらの選手もコート図から直接タップできます（切り替え不要）。<br>・終了した試合も「再開」「修正」で直せます。<br>・<b>分担して記録</b>：1台目（メイン）は得点をすべて入力。2台目は相手チームなど担当分だけ入力し、試合後に「合体用に書き出し」→ メイン側の「記録の修正」→「他の端末の記録を合体」で読み込みます。<br>'+(RT.db&&!GAS?'・<b>リアルタイム共有</b>（このClaudeのページのみ）：試合画面の「リアルタイム共有」を押すと、同じページを開いた人が「共有中の試合を探す」から参加し、同じ試合に同時に入力できます。入力する人はClaudeにログインし、このページのオーナーから編集者として招待されている必要があります。<br>':'')+(GAS?'':'・Safariの「履歴とWebサイトデータを消去」をすると消えるので、バックアップをおすすめします。')+'</p></div>';
+h+='<div class="card"><h2>使い方メモ</h2><p class="muted" style="margin-top:0">アプリの版：2026-12-21f（サーブ対レセプション：プレーの得点だけを取り消せる）</p><p class="muted" style="line-height:1.7;margin:0">'+(GAS?'・選手・目標値・試合の記録は、操作するたびにGoogleスプレッドシートに自動保存され、同じURLを開いた端末と数秒ごとに連動します。':'・選手・目標値・試合の記録は、操作するたびにこの端末の中に自動保存されます。ログインは不要です。')+'試合の途中で閉じても、「記録」タブの一覧から「続きを記録」で再開できます。<br>・<b>練習モード</b>：「＋ 練習を記録」から。得点やローテーションを数えずに、選手ごとのプレーと評価だけを記録します。分析タブの「練習」で集計できます。<br>・<b>サーブ対レセプション</b>：「＋ サーブ対レセプション」から。選手をAとBに分け、サーバー・レシーブした選手・結果を押すだけで、配点表で両チームの点を計算し、Aパス率・A+B率・サーブ効果率・サーブミス率を目標値と比べて表示します。記録は練習の数値にも入ります。メニュー構成（基本・コース指定・ローテ指定・プレッシャーなど）を決めておくと、何ゲームでも1回の記録で続けて入力できます。プレッシャーゲームは、サーブミスや崩した本数で勝敗を自動判定します。<br>・試合の記録では、自チーム・相手チームどちらの選手もコート図から直接タップできます（切り替え不要）。<br>・終了した試合も「再開」「修正」で直せます。<br>・<b>分担して記録</b>：1台目（メイン）は得点をすべて入力。2台目は相手チームなど担当分だけ入力し、試合後に「合体用に書き出し」→ メイン側の「記録の修正」→「他の端末の記録を合体」で読み込みます。<br>'+(RT.db&&!GAS?'・<b>リアルタイム共有</b>（このClaudeのページのみ）：試合画面の「リアルタイム共有」を押すと、同じページを開いた人が「共有中の試合を探す」から参加し、同じ試合に同時に入力できます。入力する人はClaudeにログインし、このページのオーナーから編集者として招待されている必要があります。<br>':'')+(GAS?'':'・Safariの「履歴とWebサイトデータを消去」をすると消えるので、バックアップをおすすめします。')+'</p></div>';
 return h}
 
 function vSync(){var pre=GAS?vGas():hasC?'':vFirebase();var h=pre+'<div class="card"><h2>入力用と閲覧用の連動</h2>';
@@ -1579,7 +1585,7 @@ h+='<h3>打った位置別</h3><div class="tw"><table><tr><th class="l">位置</
 return h+'</div>'}
 
 /* ---------- Google版（Apps Script＋スプレッドシート） ---------- */
-var APPV='2026-12-21e';
+var APPV='2026-12-21f';
 /* ---------- 最新版への更新：開き直さずに、その場で新しい画面に入れ替える ---------- */
 var UPB=(function(){try{return localStorage.getItem('vb_upbase')}catch(e){return null}})()||'https://raw.githubusercontent.com/hirokiabe85298-sudo/volley-app/main/';
 var UP={v:null,busy:false,last:0};
@@ -2213,6 +2219,7 @@ m.sets.forEach(function(s){if(s!==set&&!s.rl)s.rl={pts:clone(oldP),pm:clone(oldM
 var n=parseInt(U.f.cN,10),nm=U.f.cNm||(U.f.cNmTx||'').trim();set.sg={nm:nm,pr:!!U.f.cPr,n:n>0?n:(U.f.cPr?10:20)};if(set.done&&!srState(m,set).fin)set.done=false;
 c.pts=nP;c.pm=nM;c.plan=plan;c.ga=R.a.slice();c.gb=R.b.slice();c.an=(U.f.an||'').trim()||'Aチーム';c.bn=(U.f.bn||'').trim()||'Bチーム';
 U.srEd=false;U.f={};U.luErr='';U.srS=null;U.srR=null;metaCh(m);toast('設定を変更しました');window.scrollTo(0,0)},
+srVoid:function(v){var m=openM();if(!m||!m.sr||m.status==='done')return;var si=m.sets.length-1,e=m.sets[si].events.filter(function(x){return x.id===v})[0];if(!e)return;updEv(m,si,v,{nsc:!e.nsc});toast(e.nsc?'このプレーの得点を取り消しました（レセプションの記録は残っています）':'得点を元に戻しました')},
 srS:function(v){U.srS=v;render()},
 srR:function(v){U.srR=U.srR===v?null:v;render()},
 srRec:function(o){var m=openM();if(!m||!m.sr||m.status==='done')return;var set=lastSet(m);if(set.done)return;if(srState(m,set).fin){toast('このゲームは終了しています。「次のゲームへ」を押してください');return}var sd=srSide(m,set),sv=srServer(m,set,sd),rc=srRecv(sd);
@@ -2353,7 +2360,7 @@ var csv='﻿'+rows.map(function(r){return r.map(function(c){c=String(c);return/[
 dlFile('volley_stats_'+today()+'.csv',csv,'text/csv')}
 };
 for(var _k in FBA)A[_k]=FBA[_k];for(var _v in VA)A[_v]=VA[_v];
-var WR=['post','toAdd','zone','lopt','lskip','lnk','newM','newP','start','startPractice','endPractice','p','sk','r','mt','tm','undo','rot','svt','subStart','endSet','endOk','endNo','startRally','reopen','nextSet','endMatch','discard','delM','evDel','evEdit','evIns','luEdSave','scf','saveInfo','resumeM','qadd','rtShare','newSR','srT','startSR','srS','srR','srRec','srNext','endSR','srPlAdd','srPlDel','srEdit','srEdSave'];
+var WR=['post','toAdd','zone','lopt','lskip','lnk','newM','newP','start','startPractice','endPractice','p','sk','r','mt','tm','undo','rot','svt','subStart','endSet','endOk','endNo','startRally','reopen','nextSet','endMatch','discard','delM','evDel','evEdit','evIns','luEdSave','scf','saveInfo','resumeM','qadd','rtShare','newSR','srT','startSR','srS','srR','srRec','srNext','endSR','srPlAdd','srPlDel','srEdit','srEdSave','srVoid'];
 /* ---------- ジェスチャー入力：選手をなぞって評価（↑→←↓）・相手コートへ引っぱってコース ---------- */
 var GS=null,GSblock=0;
 var SWM={SV:['A','B','ミス','C'],RC:['A','B','ミス','C'],DG:['A','B','ミス','C'],CB:['A','B','ミス','C'],ST:['A','B','ミス','C'],AT:['決定','効果','ミス','継続'],BL:['得点','ワンタッチ','リバウンド','ミス']};
