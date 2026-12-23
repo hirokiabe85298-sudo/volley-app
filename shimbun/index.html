@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>先生の朝刊</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #e9e6df; color: #1a1a1a; }
+  body { font-family: "Noto Serif CJK JP", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 15px; line-height: 1.65; -webkit-text-size-adjust: 100%; }
+  .ui { font-family: "Noto Sans CJK JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif; }
+
+  /* 上の操作バー */
+  .bar { position: sticky; top: 0; z-index: 5; background: #1a1a1a; color: #fff; padding: calc(env(safe-area-inset-top) + 6px) 10px 6px; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .tab { flex: 0 0 auto; border: 1px solid #777; background: transparent; color: #fff; padding: 6px 12px; border-radius: 999px; font-size: 14px; }
+  .tab.on { background: #fff; color: #1a1a1a; border-color: #fff; font-weight: 700; }
+  .row2 { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
+  .row2 select { flex: 1; min-width: 0; font-size: 15px; padding: 6px; border-radius: 6px; border: 0; }
+  .btn { border: 0; border-radius: 6px; padding: 7px 10px; font-size: 14px; background: #f1efe8; color: #1a1a1a; white-space: nowrap; }
+  .btn.dark { background: #444; color: #fff; }
+  .upd { display: none; margin-top: 6px; width: 100%; background: #b3261e; color: #fff; }
+
+  /* 紙面 */
+  .paper { background: #fff; max-width: 980px; margin: 12px auto 40px; padding: 18px 20px 24px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  .masthead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; border-bottom: 3px double #1a1a1a; padding-bottom: 2px; margin-bottom: 2px; }
+  .masthead .name { font-size: 22px; font-weight: 900; letter-spacing: .12em; line-height: 1.2; }
+  .masthead .sub { font-size: 12px; letter-spacing: .1em; color: #444; }
+  .dateline { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; border-bottom: 1px solid #1a1a1a; padding: 3px 2px; margin-bottom: 10px; }
+  .top { border: 2px solid #1a1a1a; padding: 8px 10px; margin-bottom: 10px; }
+  .top h1 { font-size: 21px; font-weight: 900; line-height: 1.35; margin: 0 0 4px; }
+  .cols { column-count: 3; column-gap: 22px; column-rule: 1px solid #ccc; }
+  .section { font-weight: 700; font-size: 13px; background: #1a1a1a; color: #fff; padding: 2px 6px; margin: 0 0 6px; }
+  article { break-inside: avoid; -webkit-column-break-inside: avoid; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #ddd; }
+  article h2 { font-size: 16px; font-weight: 900; line-height: 1.4; margin: 0 0 3px; }
+  a.hl { color: inherit; text-decoration: none; }
+  a.hl:active, a.hl:hover { text-decoration: underline; }
+  .src { font-size: 12px; color: #666; }
+  .tip { font-size: 13px; background: #f1efe8; border-left: 3px solid #1a1a1a; padding: 3px 6px; margin-top: 4px; white-space: pre-wrap; }
+  .tip.empty { background: transparent; border-left-color: #ccc; color: #999; }
+  .edit { border: 0; background: none; color: #555; font-size: 12px; padding: 2px 0; text-decoration: underline; }
+  .column-box { break-inside: avoid; border: 1px solid #1a1a1a; padding: 6px 8px; margin-top: 4px; }
+  .column-box .label { font-weight: 700; font-size: 13px; border-bottom: 1px solid #1a1a1a; margin-bottom: 4px; }
+  .footer { margin-top: 10px; border-top: 1px solid #1a1a1a; font-size: 11px; color: #666; text-align: center; padding-top: 4px; }
+  .empty-msg { padding: 30px 10px; text-align: center; color: #555; }
+
+  /* 設定・メモの小窓 */
+  .sheet { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
+  .sheet.on { display: flex; }
+  .panel { background: #fff; width: 100%; max-width: 560px; border-radius: 14px 14px 0 0; padding: 14px 14px calc(env(safe-area-inset-bottom) + 14px); max-height: 85vh; overflow: auto; }
+  .panel h3 { margin: 0 0 8px; font-size: 16px; }
+  .panel p { margin: 6px 0; font-size: 13px; color: #444; }
+  .panel textarea, .panel input { width: 100%; font-size: 16px; padding: 8px; border: 1px solid #bbb; border-radius: 8px; font-family: inherit; }
+  .panel textarea { min-height: 110px; }
+  .panel .acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); transform: translateX(-50%); background: #1a1a1a; color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 14px; display: none; z-index: 20; }
+
+  @media (max-width: 760px) { .cols { column-count: 2; } }
+  @media (max-width: 520px) {
+    .cols { column-count: 1; }
+    .paper { margin: 0 0 30px; padding: 12px 12px 20px; box-shadow: none; }
+    .top h1 { font-size: 19px; }
+  }
+
+  /* 印刷・PDF保存（今までのPDFと同じA4の3段組み） */
+  @media print {
+    @page { size: A4; margin: 12mm 12mm 14mm; }
+    html, body { background: #fff; }
+    body { font-size: 9.2pt; line-height: 1.55; }
+    .bar, .edit, .tip.empty, .sheet, .toast { display: none !important; }
+    .paper { box-shadow: none; margin: 0; padding: 0; max-width: none; }
+    .masthead .name { font-size: 17pt; }
+    .masthead .sub, .dateline { font-size: 8pt; }
+    .top h1 { font-size: 15pt; }
+    .cols { column-count: 3 !important; column-gap: 7mm; }
+    article h2 { font-size: 11.5pt; }
+    .src { font-size: 7pt; }
+    .tip { font-size: 8.3pt; }
+    .section, .column-box .label { font-size: 9pt; }
+    .footer { font-size: 7pt; }
+  }
+</style>
+</head>
+<body>
+<div id="main">
+  <div class="bar ui">
+    <div class="tabs" id="tabs"></div>
+    <div class="row2">
+      <select id="dates" aria-label="発行日"></select>
+      <button class="btn" id="bPrint">印刷・PDF</button>
+      <button class="btn dark" id="bMenu">設定</button>
+    </div>
+    <button class="btn upd" id="bUpd">新しい版があります（押して更新）</button>
+  </div>
+  <div id="paper" class="paper"><div class="empty-msg ui">読み込み中…</div></div>
+
+  <div class="sheet" id="noteSheet">
+    <div class="panel ui">
+      <h3 id="noteTitle">メモ</h3>
+      <p id="noteHint">この記事の「活かし方」などを書いておけます。紙面と印刷にも載ります。</p>
+      <textarea id="noteText"></textarea>
+      <div class="acts">
+        <button class="btn" id="noteCancel">やめる</button>
+        <button class="btn dark" id="noteSave">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="menuSheet">
+    <div class="panel ui">
+      <h3>設定</h3>
+      <p><b>今すぐ集める</b>：表示中の新聞の「今日の号」を、今の時点のニュースで作り直します（1〜2分かかることがあります）。</p>
+      <div class="acts" style="justify-content:flex-start"><button class="btn dark" id="bNow">今すぐ集める</button></div>
+      <p style="margin-top:14px"><b>毎朝の自動作成</b>：<span id="autoState">確認中…</span></p>
+      <div class="acts" style="justify-content:flex-start">
+        <button class="btn" id="bAutoOn">オンにする</button>
+        <button class="btn" id="bAutoOff">オフにする</button>
+      </div>
+      <p style="margin-top:14px"><b>合言葉</b>：メモの保存や「今すぐ集める」に使います。<span id="keyState"></span></p>
+      <input id="keyInput" type="password" placeholder="合言葉（この端末に覚えておきます）" autocomplete="off">
+      <div class="acts" style="justify-content:flex-start">
+        <button class="btn" id="bKeySave">この端末に覚える</button>
+        <button class="btn" id="bKeySet">合言葉を新しく設定・変更</button>
+      </div>
+      <p style="margin-top:14px">何を集めるか（検索語・件数）は、スプレッドシートの「設定」シートで変えられます。</p>
+      <div class="acts" style="justify-content:flex-start"><button class="btn" id="bVer">最新版か確認する</button></div>
+      <p id="verText" style="font-size:12px;color:#888"></p>
+      <div class="acts"><button class="btn dark" id="menuClose">閉じる</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+var APPV = '2026-12-23a';
+var UPB = 'https://raw.githubusercontent.com/hirokiabe85298-sudo/volley-app/main/shimbun/';
+var GAS = false; try { GAS = typeof google !== 'undefined' && !!google.script && !!google.script.run; } catch (e) {}
+var timers = [];
+
+var INFO = {
+  '教育ニュース': { sub: '毎朝の教育ニュース', closing: '今日のポイント', edition: '朝刊' },
+  'バレー部': { sub: '高校バレー・リクルート・練習情報', closing: '今日のひとこと', edition: '朝刊' },
+  '進路指導': { sub: '八幡中央高校 進路指導 週次まとめ', closing: '今週のひとこと', edition: '週刊' },
+  '生徒指導': { sub: '週刊 生徒指導お役立ちまとめ', closing: '今週のひとこと', edition: '週刊' }
+};
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function toast(m, ms) { var t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(function () { t.style.display = 'none'; }, ms || 2500); }
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function key() { return lsGet('asa_key') || ''; }
+
+function gasRun(fn, args) {
+  return new Promise(function (ok, ng) {
+    if (!GAS) return ng(new Error('Apps Scriptの外で開いています'));
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(ng);
+    r[fn].apply(r, args || []);
+  });
+}
+
+/* ---- Apps Scriptの外で開いたときの見本 ---- */
+var DEMO = {
+  listIssues: function () { var d = new Date(), s = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); return { order: Object.keys(INFO), papers: { '教育ニュース': [s], 'バレー部': [s], '進路指導': [s], '生徒指導': [s] } }; },
+  getIssue: function (p, d) {
+    var a = [];
+    ['欄A', '欄A', '欄B', '欄B', '欄C'].forEach(function (s, i) { a.push({ id: 'demo' + i, section: s, title: '見本の見出し ' + (i + 1) + '（スプレッドシートから開くと本物の記事が出ます）', source: '出典名', pub: d + ' 06:00', url: 'https://news.google.com/' }); });
+    var n = JSON.parse(lsGet('asa_demo_' + p + d) || '{}');
+    return { paper: p, date: d, articles: a, notes: n };
+  },
+  saveNote: function (p, d, id, t) { var k = 'asa_demo_' + p + d, n = JSON.parse(lsGet(k) || '{}'); if (t) n[id] = t; else delete n[id]; lsSet(k, JSON.stringify(n)); return true; }
+};
+function api(fn, args) {
+  if (GAS) return gasRun(fn, args);
+  return new Promise(function (ok, ng) { if (DEMO[fn]) ok(DEMO[fn].apply(null, args || [])); else ng(new Error('見本表示ではこの操作は使えません')); });
+}
+
+/* ---- 状態 ---- */
+var IDX = null, CUR = { paper: lsGet('asa_paper') || '教育ニュース', date: '' }, ISSUE = null;
+
+function loadIndex() {
+  return api('listIssues').then(function (idx) {
+    IDX = idx;
+    if (IDX.order.indexOf(CUR.paper) < 0) CUR.paper = IDX.order[0] || '教育ニュース';
+    drawTabs();
+    drawDates();
+  });
+}
+
+function drawTabs() {
+  $('tabs').innerHTML = IDX.order.map(function (p) {
+    return '<button class="tab' + (p === CUR.paper ? ' on' : '') + '" data-p="' + esc(p) + '">' + esc(p) + '</button>';
+  }).join('');
+}
+
+function drawDates() {
+  var ds = (IDX.papers[CUR.paper] || []);
+  if (ds.indexOf(CUR.date) < 0) CUR.date = ds[0] || '';
+  $('dates').innerHTML = ds.length ? ds.map(function (d) { return '<option value="' + d + '"' + (d === CUR.date ? ' selected' : '') + '>' + jpDate(d) + '</option>'; }).join('') : '<option>まだ発行されていません</option>';
+  loadIssue();
+}
+
+function jpDate(d) {
+  if (!d) return '';
+  var p = d.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
+  return p[0] + '年' + (+p[1]) + '月' + (+p[2]) + '日（' + '日月火水木金土'[dt.getDay()] + '）';
+}
+
+function loadIssue() {
+  if (!CUR.date) { ISSUE = null; drawPaper(); return; }
+  $('paper').innerHTML = '<div class="empty-msg ui">読み込み中…</div>';
+  var want = CUR.paper + CUR.date;
+  api('getIssue', [CUR.paper, CUR.date]).then(function (is) {
+    if (want !== CUR.paper + CUR.date) return;
+    ISSUE = is; drawPaper();
+  }).catch(function (e) { $('paper').innerHTML = '<div class="empty-msg ui">読み込めませんでした：' + esc(e.message) + '</div>'; });
+}
+
+function tipHtml(id) {
+  var t = ISSUE && ISSUE.notes[id];
+  return (t ? '<div class="tip">▶ ' + esc(t) + '</div>' : '') +
+    '<button class="edit ui" data-note="' + esc(id) + '">' + (t ? 'メモを直す' : 'メモを書く') + '</button>';
+}
+
+function artHtml(a, sec) {
+  return '<article>' + (sec ? '<div class="section ui">' + esc(sec) + '</div>' : '') +
+    '<h2><a class="hl" href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(a.title) + '</a></h2>' +
+    '<div class="src ui">' + esc(a.source) + (a.pub ? '　' + esc(a.pub.slice(5).replace('-', '/')) : '') + '</div>' +
+    tipHtml(a.id) + '</article>';
+}
+
+function drawPaper() {
+  var p = CUR.paper, info = INFO[p] || { sub: '', closing: 'ひとこと', edition: '' };
+  var head = '<div class="masthead"><div class="name">' + esc(p) + '新聞</div><div class="sub ui">' + esc(info.sub) + '</div></div>';
+  if (!ISSUE || !ISSUE.articles.length) {
+    $('paper').innerHTML = head + '<div class="empty-msg ui">この新聞はまだ発行されていません。<br>「設定 → 今すぐ集める」で今日の号を作れます。<br>（進路指導・生徒指導は毎週月曜に自動で作ります）</div>';
+    return;
+  }
+  var A = ISSUE.articles, top = A[0], rest = A.slice(1), prev = top.section, body = '';
+  rest.forEach(function (a) { body += artHtml(a, a.section !== prev ? a.section : ''); prev = a.section; });
+  var hito = ISSUE.notes['_hitokoto'];
+  $('paper').innerHTML = head +
+    '<div class="dateline ui"><span>' + jpDate(ISSUE.date) + '</span><span>' + esc(info.edition) + '　' + A.length + '本</span><span>自動編集</span></div>' +
+    '<div class="top"><div class="section ui" style="display:inline-block">' + esc(top.section) + '</div>' +
+    '<h1><a class="hl" href="' + esc(top.url) + '" target="_blank" rel="noopener">' + esc(top.title) + '</a></h1>' +
+    '<div class="src ui">' + esc(top.source) + (top.pub ? '　' + esc(top.pub.slice(5).replace('-', '/')) : '') + '</div>' + tipHtml(top.id) + '</div>' +
+    '<div class="cols">' + body +
+    '<div class="column-box"><div class="label ui">' + esc(info.closing) + '</div>' +
+    (hito ? '<div style="white-space:pre-wrap">' + esc(hito) + '</div>' : '<div class="tip empty">（まだ書かれていません）</div>') +
+    '<button class="edit ui" data-note="_hitokoto">' + (hito ? '直す' : '書く') + '</button></div></div>' +
+    '<div class="footer ui">Googleニュースから自動で集めた見出しです。内容は各記事のリンク先で確認してください。</div>';
+}
+
+/* ---- メモ ---- */
+var NOTE_ID = null;
+function openNote(id) {
+  NOTE_ID = id;
+  var isH = id === '_hitokoto', info = INFO[CUR.paper] || {};
+  $('noteTitle').textContent = isH ? (info.closing || 'ひとこと') : 'メモ（活かし方など）';
+  $('noteHint').textContent = isH ? 'この号の締めのひとことを書けます。' : 'この記事の「活かし方」などを書いておけます。紙面と印刷にも載ります。';
+  $('noteText').value = (ISSUE && ISSUE.notes[id]) || '';
+  $('noteSheet').classList.add('on');
+  setTimeout(function () { $('noteText').focus(); }, 50);
+}
+function saveNote() {
+  var t = $('noteText').value.trim(), id = NOTE_ID;
+  api('saveNote', [CUR.paper, CUR.date, id, t, key()]).then(function () {
+    if (t) ISSUE.notes[id] = t; else delete ISSUE.notes[id];
+    $('noteSheet').classList.remove('on'); drawPaper(); toast('保存しました');
+  }).catch(function (e) { toast('保存できませんでした：' + e.message, 4000); });
+}
+
+/* ---- 設定 ---- */
+function openMenu() {
+  $('menuSheet').classList.add('on');
+  $('keyInput').value = key();
+  $('verText').textContent = 'この画面の版：' + APPV;
+  if (!GAS) { $('autoState').textContent = '（見本表示のため使えません）'; return; }
+  gasRun('vbKeyStatus').then(function (s) {
+    $('autoState').textContent = s.auto ? 'オン（毎朝6時台）' : 'オフ';
+    $('keyState').textContent = s.hasKey ? '（設定済み）' : '（まだ設定されていません）';
+  }).catch(function () { $('autoState').textContent = '確認できませんでした'; });
+}
+function collectNow() {
+  toast('集めています…（1〜2分かかることがあります）', 120000);
+  gasRun('collectNow', [CUR.paper, key()]).then(function (r) {
+    toast(r.count + '本の記事で今日の号を作りました', 3500);
+    CUR.date = r.date; $('menuSheet').classList.remove('on');
+    loadIndex();
+  }).catch(function (e) { toast('作れませんでした：' + e.message, 5000); });
+}
+function setAuto(on) {
+  gasRun('vbSetAuto', [on, key()]).then(function (s) { $('autoState').textContent = s.auto ? 'オン（毎朝6時台）' : 'オフ'; toast(on ? 'オンにしました' : 'オフにしました'); })
+    .catch(function (e) { toast('変えられませんでした：' + e.message, 4000); });
+}
+function setNewKey() {
+  var nk = prompt('新しい合言葉を入れてください（空にすると合言葉なしになります）');
+  if (nk === null) return;
+  gasRun('vbSetKey', [key(), nk]).then(function () { lsSet('asa_key', nk); $('keyInput').value = nk; toast('合言葉を設定しました'); openMenu(); })
+    .catch(function (e) { toast('設定できませんでした：' + e.message, 4000); });
+}
+
+/* ---- 自動更新 ---- */
+function upCheck(manual) {
+  fetch(UPB + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    if (j && j.v > APPV) { $('bUpd').style.display = 'block'; if (manual) toast('新しい版があります'); }
+    else if (manual) toast('最新版です（' + APPV + '）');
+  }).catch(function () { if (manual) toast('確認できませんでした'); });
+}
+function upApply() {
+  toast('更新しています…', 10000);
+  var go = function () {
+    fetch(UPB + 'index.html?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (h) {
+      if (h.indexOf('id="main"') < 0) throw new Error('bad');
+      timers.forEach(clearInterval);
+      document.open(); document.write(h); document.close();
+    }).catch(function () { toast('更新できませんでした。時間をおいて開き直してください', 4000); });
+  };
+  if (GAS) gasRun('vbRefresh').then(go, go); else go();
+}
+
+/* ---- 起動 ---- */
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('[data-p]');
+  if (t) { CUR.paper = t.getAttribute('data-p'); lsSet('asa_paper', CUR.paper); CUR.date = ''; drawTabs(); drawDates(); window.scrollTo(0, 0); return; }
+  var n = e.target.closest('[data-note]');
+  if (n) { openNote(n.getAttribute('data-note')); return; }
+});
+$('dates').addEventListener('change', function () { CUR.date = this.value; loadIssue(); });
+$('bPrint').addEventListener('click', function () { window.print(); });
+$('bMenu').addEventListener('click', openMenu);
+$('menuClose').addEventListener('click', function () { $('menuSheet').classList.remove('on'); });
+$('noteCancel').addEventListener('click', function () { $('noteSheet').classList.remove('on'); });
+$('noteSave').addEventListener('click', saveNote);
+$('bNow').addEventListener('click', collectNow);
+$('bAutoOn').addEventListener('click', function () { setAuto(true); });
+$('bAutoOff').addEventListener('click', function () { setAuto(false); });
+$('bKeySave').addEventListener('click', function () { lsSet('asa_key', $('keyInput').value); toast('この端末に覚えました'); });
+$('bKeySet').addEventListener('click', setNewKey);
+$('bVer').addEventListener('click', function () { upCheck(true); });
+$('bUpd').addEventListener('click', upApply);
+['menuSheet', 'noteSheet'].forEach(function (id) { $(id).addEventListener('click', function (e) { if (e.target === this) this.classList.remove('on'); }); });
+
+loadIndex().catch(function (e) { $('paper').innerHTML = '<div class="empty-msg ui">読み込めませんでした：' + esc(e.message) + '<br>スプレッドシートで「setup」を実行したか確認してください。</div>'; });
+setTimeout(upCheck, 4000);
+timers.push(setInterval(upCheck, 300000));
+document.addEventListener('visibilitychange', function () { if (!document.hidden) upCheck(); });
+</script>
+</body>
+</html>
