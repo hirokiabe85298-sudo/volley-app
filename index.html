@@ -856,7 +856,7 @@ U.sbar='';U.dock='';return h}
 function vSRWatch(m){if(U.srBig===m.id)return vSRBig(m);if(U.srGm===m.id&&U.srG!=null&&m.sets[U.srG])return vSRGame(m,U.srG);
 var set=lastSet(m),st=srState(m,set),T=st.T,g=st.g,d=srSide(m,set),pm=srPm(m,set),no=m.sets.length,L=srList(m);
 var h='<div class="row" style="margin-bottom:8px;justify-content:space-between"><button class="btn sm" data-a="closeM">← 一覧へ</button><span><span class="chip">閲覧'+(SY.view||RO()?'専用':'中')+'</span> '+statusChip(m)+'</span></div>';
-h+='<div class="card"><button class="btn pri" data-a="srBig" data-v="1" style="width:100%;font-size:17px;padding:12px">点数と数値を大きく表示</button><button class="btn" data-a="srFlip" style="width:100%;margin-top:8px">⇄ コート入れ替え（左右を入れ替える）</button>'+(!(SY.view||RO())&&m.status!=='done'?'<button class="btn" data-a="srMode" data-v="in" style="width:100%;margin-top:8px">入力に切り替える</button>':'')+'</div>';
+h+='<div class="card"><button class="btn pri" data-a="srBig" data-v="1" style="width:100%;font-size:17px;padding:12px">点数と数値を大きく表示</button><button class="btn" data-a="srFlip" style="width:100%;margin-top:8px">⇄ コート入れ替え（左右を入れ替える）</button>'+(srLeftMap()[m.id]?'<button class="btn sm" data-a="srFlipReset" style="width:100%;margin-top:6px">入力している端末と同じ向きに戻す</button>':'')+''+(!(SY.view||RO())&&m.status!=='done'?'<button class="btn" data-a="srMode" data-v="in" style="width:100%;margin-top:8px">入力に切り替える</button>':'')+'</div>';
 h+='<div class="card"><div class="row" style="justify-content:space-between"><b>'+esc(mlabel(m))+'</b><span class="muted">ゲーム'+no+(L.length?' / '+L.length:'')+'・'+esc(g.nm||'')+'</span></div>'+(g.pr?'<div class="srvs srw'+(srFlipOn(m,set)?' flip':'')+'"><div class="sr'+d.svk+'"><small>サーブ</small><b>'+esc(d.svn)+'</b><span class="srpt">'+T.sp+'</span><span class="srpc">サーブミス '+T.miss+'/'+pm.miss+'</span></div><div class="srvsx">vs</div><div class="sr'+(d.svk==='A'?'B':'A')+'"><small>レシーブ</small><b>'+esc(d.rcn)+'</b><span class="srpt">'+T.rp+'</span><span class="srpc">崩され '+T.brk+'/'+pm.brk+'</span></div></div>':'<div class="srvs srw'+(srFlipOn(m,set)?' flip':'')+'"><div class="sr'+d.svk+'"><small>サーブ</small><b>'+esc(d.svn)+'</b><span class="srpt">'+T.sp+'</span></div><div class="srvsx">vs</div><div class="sr'+(d.svk==='A'?'B':'A')+'"><small>レシーブ</small><b>'+esc(d.rcn)+'</b><span class="srpt">'+T.rp+'</span></div></div>')+'<p class="muted" style="margin:6px 0 0">'+T.n+' / '+g.n+'本'+(st.fin?'　ゲーム終了：'+esc(st.txt):'')+'</p></div>';
 h+='<div class="card"><h2 style="font-size:15px">このゲームの数値と目標</h2>'+srKpis(m,T)+'</div>';
 h+=srLogHTML(m,set,10,true);
@@ -1035,7 +1035,9 @@ U.sbar='';U.dock='';return h}
 function srFit(){var el=document.querySelector('.srland');document.body.classList.toggle('srfit',!!el);if(!el)return;var y=el.getBoundingClientRect().top+(window.scrollY||0);el.style.height=Math.max(260,window.innerHeight-y-8)+'px'}
 /* コートの入れ替え（この端末だけ）：左に表示するチーム（A/B）を決める。未設定はサーブ側が左 */
 function srLeftMap(){if(!U.srLeft){try{U.srLeft=JSON.parse(lsGet('vb_srleft')||'{}')||{}}catch(e){U.srLeft={}}}return U.srLeft}
-function srFlipOn(m,set){var L=srLeftMap()[m.id];if(!L)return false;return srSide(m,set).svk!==L}
+/* 入力する端末で入れ替えると記録に保存され、閲覧している端末も同じ向きになる。閲覧側で入れ替えたときは、その端末だけ */
+function srLeftOf(m){return srLeftMap()[m.id]||(m.sr&&m.sr.left)||null}
+function srFlipOn(m,set){var L=srLeftOf(m);if(!L)return false;return srSide(m,set).svk!==L}
 function srLand(){return window.innerWidth>window.innerHeight&&window.innerWidth>=640}
 function srMd(m){return U.srMode&&U.srMode[m.id]}
 function vSRChoose(m){var set=lastSet(m),st=srState(m,set),T=st.T,g=st.g,d=srSide(m,set),no=m.sets.length,L=srList(m);
@@ -1260,7 +1262,7 @@ h+='<label class="f">バックアップから復元</label><input type="file" ac
 h+='<div style="margin-top:8px"><button class="btn sm" data-a="bk">テキストで表示／貼り付け</button></div>';
 if(U.bk)h+='<textarea id="bk" readonly style="margin-top:8px">'+esc(JSON.stringify(S))+'</textarea><button class="btn sm" data-a="copyBk">コピー</button><label class="f">貼り付けて復元</label><textarea id="imp" style="min-height:70px"></textarea><button class="btn sm" data-a="imp" style="margin-top:6px">復元する</button>';
 h+='</div>';
-h+='<div class="card"><h2>使い方メモ</h2><p class="muted" style="margin-top:0">アプリの版：2026-12-24n（サーブ対レセプション：プレッシャーゲームの表示を大きく、ミスと崩されの位置を入れ替え）</p><p class="muted" style="line-height:1.7;margin:0">'+(GAS?'・選手・目標値・試合の記録は、操作するたびにGoogleスプレッドシートに自動保存され、同じURLを開いた端末と数秒ごとに連動します。':'・選手・目標値・試合の記録は、操作するたびにこの端末の中に自動保存されます。ログインは不要です。')+'試合の途中で閉じても、「記録」タブの一覧から「続きを記録」で再開できます。<br>・<b>練習モード</b>：「＋ 練習を記録」から。得点やローテーションを数えずに、選手ごとのプレーと評価だけを記録します。分析タブの「練習」で集計できます。<br>・<b>サーブ対レセプション</b>：「＋ サーブ対レセプション」から。選手をAとBに分け、サーバー・レシーブした選手・結果を押すだけで、配点表で両チームの点を計算し、Aパス率・A+B率・サーブ効果率・サーブミス率を目標値と比べて表示します。記録は練習の数値にも入ります。メニュー構成（基本・コース指定・ローテ指定・プレッシャーなど）を決めておくと、何ゲームでも1回の記録で続けて入力できます。プレッシャーゲームは、サーブミスや崩した本数で勝敗を自動判定します。<br>・試合の記録では、自チーム・相手チームどちらの選手もコート図から直接タップできます（切り替え不要）。<br>・終了した試合も「再開」「修正」で直せます。<br>・<b>分担して記録</b>：1台目（メイン）は得点をすべて入力。2台目は相手チームなど担当分だけ入力し、試合後に「合体用に書き出し」→ メイン側の「記録の修正」→「他の端末の記録を合体」で読み込みます。<br>'+(RT.db&&!GAS?'・<b>リアルタイム共有</b>（このClaudeのページのみ）：試合画面の「リアルタイム共有」を押すと、同じページを開いた人が「共有中の試合を探す」から参加し、同じ試合に同時に入力できます。入力する人はClaudeにログインし、このページのオーナーから編集者として招待されている必要があります。<br>':'')+(GAS?'':'・Safariの「履歴とWebサイトデータを消去」をすると消えるので、バックアップをおすすめします。')+'</p></div>';
+h+='<div class="card"><h2>使い方メモ</h2><p class="muted" style="margin-top:0">アプリの版：2026-12-29a（サーブ対レセプション：コート入れ替えを閲覧している端末にも反映）</p><p class="muted" style="line-height:1.7;margin:0">'+(GAS?'・選手・目標値・試合の記録は、操作するたびにGoogleスプレッドシートに自動保存され、同じURLを開いた端末と数秒ごとに連動します。':'・選手・目標値・試合の記録は、操作するたびにこの端末の中に自動保存されます。ログインは不要です。')+'試合の途中で閉じても、「記録」タブの一覧から「続きを記録」で再開できます。<br>・<b>練習モード</b>：「＋ 練習を記録」から。得点やローテーションを数えずに、選手ごとのプレーと評価だけを記録します。分析タブの「練習」で集計できます。<br>・<b>サーブ対レセプション</b>：「＋ サーブ対レセプション」から。選手をAとBに分け、サーバー・レシーブした選手・結果を押すだけで、配点表で両チームの点を計算し、Aパス率・A+B率・サーブ効果率・サーブミス率を目標値と比べて表示します。記録は練習の数値にも入ります。メニュー構成（基本・コース指定・ローテ指定・プレッシャーなど）を決めておくと、何ゲームでも1回の記録で続けて入力できます。プレッシャーゲームは、サーブミスや崩した本数で勝敗を自動判定します。<br>・試合の記録では、自チーム・相手チームどちらの選手もコート図から直接タップできます（切り替え不要）。<br>・終了した試合も「再開」「修正」で直せます。<br>・<b>分担して記録</b>：1台目（メイン）は得点をすべて入力。2台目は相手チームなど担当分だけ入力し、試合後に「合体用に書き出し」→ メイン側の「記録の修正」→「他の端末の記録を合体」で読み込みます。<br>'+(RT.db&&!GAS?'・<b>リアルタイム共有</b>（このClaudeのページのみ）：試合画面の「リアルタイム共有」を押すと、同じページを開いた人が「共有中の試合を探す」から参加し、同じ試合に同時に入力できます。入力する人はClaudeにログインし、このページのオーナーから編集者として招待されている必要があります。<br>':'')+(GAS?'':'・Safariの「履歴とWebサイトデータを消去」をすると消えるので、バックアップをおすすめします。')+'</p></div>';
 return h}
 
 function vSync(){var pre=GAS?vGas():hasC?'':vFirebase();var h=pre+'<div class="card"><h2>入力用と閲覧用の連動</h2>';
@@ -1674,7 +1676,7 @@ h+='<h3>打った位置別</h3><div class="tw"><table><tr><th class="l">位置</
 return h+'</div>'}
 
 /* ---------- Google版（Apps Script＋スプレッドシート） ---------- */
-var APPV='2026-12-24n';
+var APPV='2026-12-29a';
 /* ---------- 最新版への更新：開き直さずに、その場で新しい画面に入れ替える ---------- */
 var UPB=(function(){try{return localStorage.getItem('vb_upbase')}catch(e){return null}})()||'https://raw.githubusercontent.com/hirokiabe85298-sudo/volley-app/main/';
 var UP={v:null,busy:false,last:0};
@@ -2321,7 +2323,10 @@ else{var q=srOk(U.srAk,sd.rc)?U.srAk:null;if(!q){toast('アタックした選手
 touch()},
 srMode:function(v){var m=openM();if(!m)return;U.srMode=U.srMode||{};U.srMode[m.id]=v==='in'?'in':'view';U.srG=null;U.srEd=false;if(v==='big'){U.srBig=m.id;try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(function(){})}catch(e){}}else U.srBig=null;render();window.scrollTo(0,0)},
 srBig:function(v){var m=openM();U.srBig=v==='1'&&m?m.id:null;if(U.srBig){try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(function(){})}catch(e){}}else{try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}render();window.scrollTo(0,0)},
-srFlip:function(){var m=openM();if(!m||!m.sr)return;var set=lastSet(m),M=srLeftMap(),cur=M[m.id]||srSide(m,set).svk;M[m.id]=cur==='A'?'B':'A';lsSet('vb_srleft',JSON.stringify(M));var c=m.sr;toast('左に '+(M[m.id]==='A'?(c.an||'Aチーム'):(c.bn||'Bチーム'))+' を表示します');render()},
+srFlip:function(){var m=openM();if(!m||!m.sr)return;var set=lastSet(m),M=srLeftMap(),cur=srLeftOf(m)||srSide(m,set).svk,nx=cur==='A'?'B':'A',c=m.sr;
+if(!srRO()&&m.status!=='done'){delete M[m.id];lsSet('vb_srleft',JSON.stringify(M));c.left=nx;metaCh(m)}else{M[m.id]=nx;lsSet('vb_srleft',JSON.stringify(M));render()}
+toast('左に '+(nx==='A'?(c.an||'Aチーム'):(c.bn||'Bチーム'))+' を表示します'+(srRO()?'（この端末だけ）':''))},
+srFlipReset:function(){var m=openM();if(!m)return;var M=srLeftMap();delete M[m.id];lsSet('vb_srleft',JSON.stringify(M));toast('入力している端末と同じ向きにしました');render()},
 srBigAll:function(){U.srBigAll=!U.srBigAll;render()},
 srS:function(v){U.srS=v;render()},
 srR:function(v){U.srR=U.srR===v?null:v;render()},
